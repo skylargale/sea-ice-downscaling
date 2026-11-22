@@ -813,9 +813,9 @@ rc = {"font.size": 12, "axes.spines.top": False, "axes.spines.right": False, "ax
 figsize = (13, 7.5)
 panels = [  # (D_metrics row, y label, value format, scale, y limits or None)
     ("CRPS (point mass: MAE)", "CRPS (m)", "{:.3f}", 1, None),
-    ("ES whole field / sqrt(n_ocean) (beta=1)", "Energy Score / √n (m)", "{:.2f}", 1, None),
-    ("Variogram score (p=0.5, 1000 cells)", "Variogram Score", "{:.2f}", 1, None),
-    ("FSS thr=0.5 m n=1", "Fraction Skill Score", "{:.2f}", 1, (0.9, 1.0)),
+    ("ES whole field / sqrt(n_ocean) (beta=1)", "Energy Score / √n (m)", "{:#.3g}", 1, None),   # 3 significant figures
+    ("Variogram score (p=0.5, 1000 cells)", "Variogram Score", "{:#.3g}", 1, None),
+    ("FSS thr=0.5 m n=1", "Fractions Skill Score", "{:.2f}", 1, (0.9, 1.0)),
     ("Spread-skill (corrected)", "Spread-Skill (calibrated = 1)", "{:.2f}", 1, None),
     ("Rank: fraction outside ensemble", "Truths Outside Ensemble (%)", "{:.1f}", 100, None),
 ]
@@ -827,7 +827,7 @@ bar_span, bar_fill = 0.8, 0.92
 value_fontsize, value_rotation, legend_fontsize = 10, 0, 14
 panel_label_fontsize = 14
 headroom = 1.22
-legend_ncols = 1
+legend_ncols = 5
 ideal_line = dict(color=INK, lw=2)          # ideal fraction outside, per bar
 ssr_line = dict(color=INK, lw=1, ls="--")   # spread-skill = 1
 outfile = "fig07_probabilistic_metrics.png"
@@ -851,7 +851,7 @@ with matplotlib.rc_context(rc):
             ax.bar(xs, v, w * bar_fill, color=METHOD_COLORS[m], label=LEGEND_LABELS.get(m, m), edgecolor="white", linewidth=1)
             for xi, vi, ds in zip(xs, v, datasets):
                 dagger = "†" if row.startswith("CRPS") and m in SINGLE else ""
-                rot = 45 if row.startswith("CRPS") else value_rotation   # tilt only the upper-left (CRPS) panel's values
+                rot = 45 if row.startswith(("CRPS", "ES whole", "Variogram")) else value_rotation   # tilt the top-row values (3 sig. figs would overlap)
                 ax.text(xi, vi, " " + fmt.format(vi) + dagger, ha="left" if rot else "center", va="bottom",
                         fontsize=value_fontsize, color=INK, rotation=rot, rotation_mode="anchor")
                 if row.startswith("Rank"):
@@ -1680,7 +1680,7 @@ k = psdb["wavenumber_cycles_per_km"].values
 valid = (k > 0) & (psdb["Truth"] > 0)
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
 ax1.plot(1 / k[valid], 1 / psdb["Truth"][valid], label="Truth", color="k", linewidth=2)
-ax1.plot(1 / k[valid], 1 / psdb["Member mean"][valid], color=METHOD_COLORS["EngressNet"], linewidth=1.5, label="EngressNet Ensemble Mean")
+ax1.plot(1 / k[valid], 1 / psdb["Member mean"][valid], color=METHOD_COLORS["EngressNet"], linewidth=1.5, label="EngressNet members (mean spectrum)")
 ax1.set_xscale("log")
 ax1.set_yscale("log")
 ax1.set_xlabel("Wavelength (km)")
