@@ -3,8 +3,8 @@ Revisions 2026-11, section D (+ the scoring for E): spatial and multivariate pro
 ocean cells, for one dataset and training window. Reads only saved eval_data/fields.npz (no GPU).
 
 Methods (each scored as an ensemble; single-valued methods as a 1-member ensemble / point mass):
-  EngressNet           results/<DS>_final_ema, preds_all_phys (K = 20)
-  Deterministic U-Net  results/<DS>_detmse_ema, Y_pred_det_phys (point mass)
+  EngressNet           results/FINAL2_<DS>_random1825, preds_all_phys (K = 20)
+  Deterministic U-Net  results/FINAL2_<DS>_detmse_random1825, Y_pred_det_phys (point mass)
   Bilinear             Y_base_phys, land zeroed (point mass)
   --extra NAME=BATCH[@substr]  any batch's preds_all_phys for this window (e.g. MC-dropout, H noise modes);
                        @substr picks one run when the batch has several for the window (e.g. @_s1_)
@@ -35,8 +35,11 @@ Metrics:
 
 Usage:
   python spatial_prob_metrics.py --dataset MESA --window 2015-2020 [--extra "MC-dropout U-Net=REV_E2_MESA_mcdropout"]
-         [--seedwin MESA_detmse_ema,REV_E1_MESA_detmse_seed1,REV_E1_MESA_detmse_seed2] [--out-dir results/revisions_2026-11/D_metrics]
+         [--seedwin FINAL2_MESA_detmse_random1825,FINAL2_MESA_detmse_seedens] [--out-dir results/revisions_2026-11/D_metrics]
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT, TRAINING_DATA_DIR  # noqa: E402
 import argparse
 import glob
 import math
@@ -51,17 +54,17 @@ import torch
 import xarray as xr
 from scipy.ndimage import uniform_filter
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training"))
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 import functions_engressnet as fe  # noqa: E402
 import run_daily_eval_batch as rdeb  # noqa: E402
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 from final_set import FS, NAME as FINAL_SET  # noqa: E402
-SFX = "" if FINAL_SET == "final1" else f"_{FINAL_SET}"
+SFX = f"_{FINAL_SET}"
 
-Y_FILES = {"MESA": "/glade/derecho/scratch/skygale/downscaling/training_data/Y_MESA_HR_daily.nc",
-           "FOSI": "/glade/derecho/scratch/skygale/downscaling/training_data/Y_FOSI_HR_JRA55_daily.nc"}
+Y_FILES = {"MESA": f"{TRAINING_DATA_DIR}/Y_MESA_HR_daily.nc",
+           "FOSI": f"{TRAINING_DATA_DIR}/Y_FOSI_HR_JRA55_daily.nc"}
 FSS_THR, FSS_N = [0.15, 0.5, 1.0], [1, 5, 11, 21]
 VS_CELLS, VS_P = 1000, 0.5
 TILE = 10

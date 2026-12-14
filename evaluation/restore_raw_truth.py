@@ -12,8 +12,11 @@ Safety: a run is skipped (and reported) if the saved and original truth differ b
 sample-ordering or crop mismatch rather than rounding. fields.npz is copied to BACKUP first. Runs with
 raw_truth_restored.json are skipped.
 
-Usage: python evaluation/restore_raw_truth.py results/FOSI_final_ema [more perfect-model batch dirs ...]
+Usage: python evaluation/restore_raw_truth.py results/FINAL2_FOSI_random1825 [more perfect-model batch dirs ...]
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import DOWNSCALING_DIR  # noqa: E402
 import glob
 import json
 import os
@@ -24,7 +27,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-BACKUP = os.environ.get("RT_BACKUP", "/glade/derecho/scratch/skygale/downscaling/outputs/backups/coarse_zero_originals/pre_rawtruth")
+BACKUP = os.environ.get("RT_BACKUP", f"{DOWNSCALING_DIR}/outputs/backups/coarse_zero_originals/pre_rawtruth")
 TOL = 1e-5
 
 
@@ -109,8 +112,8 @@ def restore_run(run_dir):
 
     csv = os.path.join(ed, "candidate_point_timeseries.csv")
     if os.path.exists(csv):
-        # truth from the original data; the model rows are rewritten too, which repairs multi-member (MESA) files that
-        # apply_coarse_zero_fields.py had filled with the last member's value for every member (date lookup, fixed)
+        # truth from the original data; the model rows are rewritten too, which repairs multi-member (MESA) files whose
+        # model rows held the last member's value for every member
         stats["candidate_point_values_changed"] = update_point_rows(
             csv, ed, d, {"truth": "Y_test_phys", "bilinear": "Y_base_phys", "stochastic_unet_mean": "Y_pred_phys", "deterministic_unet": "Y_pred_det_phys"})
     stats["backup"] = bdir

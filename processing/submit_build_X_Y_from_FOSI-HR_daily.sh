@@ -4,7 +4,7 @@
 #
 # Builds the daily FOSI_BGC HR (JRA55-forced t13) X/Y perfect-model pair:
 # X_FOSI_HR_JRA55_daily_{interp,avg}.nc / Y_FOSI_HR_JRA55_daily.nc in
-# /glade/derecho/scratch/skygale/downscaling. Deliberately a distinct
+# $DOWNSCALING_DIR. Deliberately a distinct
 # run_name/filename from the existing monthly X_FOSI_HR_JRA55_*.nc /
 # Y_FOSI_HR_JRA55.nc, which functions_engressnet.py's DEFAULT_X_PATH/
 # DEFAULT_Y_PATH currently point at -- this job does NOT overwrite that live
@@ -16,19 +16,16 @@
 # ==============================================================
 
 #PBS -N build_FOSI_HR_daily
-#PBS -A P93300065
+#PBS -A <PROJECT_CODE>
 #PBS -q casper
 #PBS -l select=1:ncpus=8:mem=128GB
 #PBS -l walltime=06:00:00
 #PBS -j oe
-#PBS -o .logs/
+#PBS -o ../logs/
 #PBS -m abe
-#PBS -M skycgale@uw.edu
+#PBS -M <EMAIL>
 
-# -o .logs/ (trailing slash) keeps PBS's own default filename, routed into .logs/
-# instead of the processing/ root. Resolved relative to the submission
-# directory, so .logs/ must exist there before qsub runs (created below too, in
-# case this is submitted before the directory has been created interactively).
+# Submit from processing/; PBS output goes to the repo's logs/ (-o ../logs/).
 
 set -euo pipefail
 
@@ -39,7 +36,6 @@ module load conda
 conda activate seaice-downscaling
 
 cd "$PBS_O_WORKDIR"
-mkdir -p .logs
 
 python build_X_Y_from_FOSI-HR_daily.py
 

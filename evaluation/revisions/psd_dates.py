@@ -10,6 +10,9 @@ rdeb.build_piomas_regridded). PIOMAS NaNs on ocean cells, if any, are set to the
 Writes figures/figures_v2/data_<FINAL_SET>/psd_dates.csv (long format: date, wavenumber, one column per field).
 Run from the project root:  python evaluation/revisions/psd_dates.py
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import sys
@@ -17,7 +20,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 import run_daily_eval_batch as rdeb  # noqa: E402

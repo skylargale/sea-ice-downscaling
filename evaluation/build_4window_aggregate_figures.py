@@ -5,7 +5,7 @@ build_4window_aggregate_figures.py
 All 4 runs in a recommended-config-style batch (results/<batch>/) train on different
 years but evaluate on the *same* test year (2021) -- so a genuine 4-window-pooled figure
 is more representative for the paper than picking one window arbitrarily, and matches
-the "4-window average" convention every table in recommended_config.md already uses for
+the "4-window average" convention the tables use for
 scalar metrics. This does the same thing for the distributional-evaluation *figures*
 (rank histogram, reliability diagram, spread-skill by regime, CRPS by regime, PSD).
 
@@ -23,8 +23,8 @@ additional averaging step and much cheaper than re-deriving it from raw FFTs.
 
 Usage:
     python evaluation/build_4window_aggregate_figures.py \\
-        --batch-dir results/MESA_final_ema \\
-        --save-dir evaluation/saved_figs/MESA_final_ema/_4window_aggregate
+        --batch-dir results/FINAL2_MESA_random1825 \\
+        --save-dir evaluation/saved_figs/FINAL2_MESA_random1825/_4window_aggregate
 """
 import argparse
 import glob
@@ -182,8 +182,7 @@ def pool_full_period_sections(run_dirs, save_dir):
     averaging; the rest are taken once from the first window.
 
     Deliberately excludes the spatial-snapshot figures (sections 3, 4, and 12's map panel),
-    which show a single date's field -- per the existing project convention (see
-    recommended_config.md), pixel-averaging four differently-trained models' single-day maps
+    which show a single date's field -- pixel-averaging four differently-trained models' single-day maps
     would blur real structure rather than usefully summarize it, so a representative single
     window is used for those instead, unchanged by this function. Section 7 (trend maps) is
     also skipped: it requires >= 5 years of test data (MIN_YEARS_FOR_TREND in

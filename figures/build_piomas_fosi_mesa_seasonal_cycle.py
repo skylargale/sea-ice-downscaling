@@ -1,15 +1,15 @@
 """
-Ported from Version5/application/build_piomas_fosi_mesa_seasonal_cycle.py for the Section 4.5
-Observational Consistency figure/seasonal-amplitude numbers, pointed at the Version6 noise-cascade
-checkpoints (test year 2021, not Version5's 2020) instead of rewriting from scratch. Both training
-windows evaluate on the same fixed 2021 test period, so any one window's truth is representative --
-uses the 2015-2020 window for each dataset.
+Input for Fig. 11: the 2021 monthly domain-mean SIT seasonal cycle of PIOMAS, the FOSI truth and the MESACLIP truth, written to
+figures/piomas_fosi_mesa_seasonal_cycle_2021.csv (+ a check PNG). Only the truth fields of a run evaluated on the 2021 test year
+are used, so the final EngressNet runs (evaluation/revisions/final_set.py) serve; run evaluation/restore_raw_truth.py on them
+first (submit_final2_eval_chain.sh does). Seasonal amplitude is reported from the raw (unshifted) PIOMAS monthly series.
 
-Unlike the Version5 original, this reports amplitude from the RAW (unshifted) PIOMAS monthly
-series as the primary number -- the +1-month shift in the original was a display choice for that
-analysis, not independently re-justified here.
+usage (from the repo root): python figures/build_piomas_fosi_mesa_seasonal_cycle.py
 """
-import sys
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT, RESULTS_DIR  # noqa: E402
+import glob
 import pickle
 import numpy as np
 import pandas as pd
@@ -17,17 +17,22 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, "/glade/work/skygale/projects/SeaIceDownscaling/evaluation")
+_REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, f"{_REPO}/evaluation")
+sys.path.insert(0, f"{_REPO}/evaluation/revisions")
 from run_daily_eval_batch import build_piomas_regridded  # noqa: E402
+from final_set import FS  # noqa: E402
 
-BASE = "/glade/work/skygale/projects/SeaIceDownscaling/results"
-RUNS = {
-    # final EngressNet batches (2026-10-08; this figure uses only the truth fields, identical across model versions)
-    "FOSI": f"{BASE}/CAL1a_noiselr_FOSI/cal1a_15_2015-2020_2021_6168251.casper-pbs",
-    "MESA": f"{BASE}/MESA_final_avg/MESAfin_15_2015-2020_2021_6169613.casper-pbs",
-}
 
-OUT_DIR = f"{BASE}/../figures"
+def final_run(ds):
+    """The final EngressNet run of dataset ds ("FOSI" or "MESA") tested on 2021."""
+    batch = FS[ds]["eng"]
+    (d,) = [os.path.dirname(os.path.dirname(f)) for f in sorted(glob.glob(f"{RESULTS_DIR}/{batch}/*_2021_*/eval_data/fields.npz"))]
+    return d
+
+
+RUNS = {"FOSI": final_run("FOSI"), "MESA": final_run("MESA")}
+OUT_DIR = os.environ.get("SEASONAL_CYCLE_OUT_DIR", f"{PROJECT_ROOT}/figures")
 
 monthly = {}
 piomas_monthly_ref = None

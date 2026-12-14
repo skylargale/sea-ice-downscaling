@@ -14,13 +14,16 @@ heff.H processing, see process_PIOMAS.ncl's daypermon; noleap calendar used
 here for consistency with this project's other daily products).
 
 Grid: reused directly from the existing official group mirror's grid.dat
-(/glade/campaign/cgd/ccr/yeager/OBS/seaice/PIOMAS/grid.dat, same file
+($PIOMAS_GRID_DIR/grid.dat, same file
 process_PIOMAS.ncl reads for the monthly product) -- ASCII, 2*120*360
 values, reshape (2, nlat, nlon): block 0 = lon, block 1 = lat.
 
-Output: /glade/derecho/scratch/skygale/observations/PIOMAS_daily/PIOMAS_hiday_<year>.nc,
+Output: $DATA_ROOT/observations/PIOMAS_daily/PIOMAS_hiday_<year>.nc,
 dims (time=365, nlat=120, nlon=360), variable "hi" (m), plus 2D lat/lon.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import OBS_DIR, PIOMAS_GRID_DIR  # noqa: E402
 
 import sys
 import numpy as np
@@ -28,10 +31,10 @@ import xarray as xr
 from datetime import datetime, timezone
 
 # Years from the command line, e.g. `python convert_PIOMAS_hiday_raw.py 2020 2021` (default: 2020-2022,
-# the original conversion). Copied from Version5/processing 2026-09-24.
+# the original conversion).
 YEARS = [int(y) for y in sys.argv[1:]] or [2020, 2021, 2022]
-RAW_DIR = "/glade/derecho/scratch/skygale/observations/PIOMAS_daily"
-GRID_PATH = "/glade/campaign/cgd/ccr/yeager/OBS/seaice/PIOMAS/grid.dat"
+RAW_DIR = f"{OBS_DIR}/PIOMAS_daily"
+GRID_PATH = f"{PIOMAS_GRID_DIR}/grid.dat"
 NLAT, NLON = 120, 360
 NDAYS = 365
 

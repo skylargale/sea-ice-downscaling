@@ -66,7 +66,7 @@ if __name__ == "__main__" and "--from-notebook" in sys.argv:
 #
 # Saves the PNG into `figures/figures_v2/` (overwriting the current file) and shows it.
 #
-# `FINAL_SET` in Setup picks the model (`"final2"` = revised final model, the paper; `"final1"` = submitted model, written to `figures/figures_v2/superseded_final1/`).
+# `FINAL_SET` in Setup names the model (`"final2"`, the paper's final model; result folders in `evaluation/revisions/final_set.py`).
 
 # %% [markdown]
 # ## Setup
@@ -101,7 +101,11 @@ import pandas as pd
 import xarray as xr
 from matplotlib.colors import LightSource, LinearSegmentedColormap, LogNorm, TwoSlopeNorm
 
-BASE = "/glade/work/skygale/projects/SeaIceDownscaling"
+_REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd(), "..", ".."))
+if _REPO not in sys.path:
+    sys.path.insert(0, _REPO)  # repo root: paths.py (the notebook runs from figures/figures_v2/)
+from paths import DOWNSCALING_DIR, OBS_DIR, PROJECT_ROOT  # noqa: E402
+BASE = str(PROJECT_ROOT)
 V2 = f"{BASE}/figures/figures_v2"
 for _p in (f"{BASE}/evaluation/revisions", f"{BASE}/training", f"{BASE}/evaluation", f"{BASE}/observations/processing"):
     if _p not in sys.path:
@@ -113,8 +117,8 @@ import functions_engressnet as fe    # noqa: E402
 import run_daily_eval_batch as rdeb  # noqa: E402
 
 FS = final_set.SETS[FINAL_SET]
-SFX = "" if FINAL_SET == "final1" else f"_{FINAL_SET}"
-OUT_DIR = V2 if FINAL_SET == "final2" else os.path.join(V2, "superseded_final1")  # final1 never overwrites the paper set
+SFX = f"_{FINAL_SET}"
+OUT_DIR = V2
 RUN = FS["MESA"]["eng"]       # EngressNet batch (MESACLIP) used by the map and supplementary figures
 WINDOW = FS["map_window"]     # training-window substring of the run folder
 
@@ -186,7 +190,7 @@ METHOD_COLORS = {
     "EngressNet": "#1793e3",                       # Sodium blue
     "Deterministic U-Net": "#7a4fb0",              # medium purple
     "Bilinear": "seagreen",                          # darker Sodium mint
-    "Seed/window ensemble (det.)": "darkgoldenrod",  # Table 2b only
+    "Seed/window ensemble (det.)": "darkgoldenrod",  # seed-ensemble rows only
 }
 
 MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -203,8 +207,8 @@ The summary data of the MESACLIP line and curve figures (domain-mean and communi
 rank histograms, spread-skill and CRPS by SIT type) are made by `build_figure_data.py` and `evaluation/revisions/sit_type_metrics.py` and saved in
 `data_<FINAL_SET>/`, one CSV per figure input: EngressNet = the final model's run, deterministic = the det-MSE U-Net trained
 on the same days, both pooled over the 6 MESACLIP members per date; `sources.json` lists where each file came from. Run
-`python build_figure_data.py` once per model (`FINAL_SET=final1 python build_figure_data.py` for the submitted model) and
-again if a model's evaluation changes. This cell only checks that the files are there. The det-MSE U-Net's fields for the
+`python build_figure_data.py` once, and
+again if the model's evaluation changes. This cell only checks that the files are there. The det-MSE U-Net's fields for the
 map figures come from `det_fields()` (last of the Data loaders).
 '''
 
@@ -242,8 +246,8 @@ def det_fields():
 
 def etopo_relief():
     """ETOPO2 subset around the domain (cached on disk), longitudes 0-360 so the dateline is interior -> (z, lon360, lat)."""
-    etopo = "/glade/derecho/scratch/skygale/downscaling/ancillary/maps/etopo2_2006apr.nc"  # gunzip of d759003/etopo2_2006apr/etopo2_2006apr.nc.gz
-    cache = "/glade/derecho/scratch/skygale/downscaling/ancillary/maps/etopo2_chukchi_subset.npz"
+    etopo = f"{DOWNSCALING_DIR}/ancillary/maps/etopo2_2006apr.nc"  # gunzip of d759003/etopo2_2006apr/etopo2_2006apr.nc.gz
+    cache = f"{DOWNSCALING_DIR}/ancillary/maps/etopo2_chukchi_subset.npz"
     if not os.path.exists(cache):
         d = xr.open_dataset(etopo)
         sub = d.z.sel(y=slice(48, 86))
@@ -314,7 +318,7 @@ def fig05_map(D, ax, field, lon_, lat_, cmap, vmin, vmax, land_on_top):
 
 def fig12_data():
     """Fig. 12: model fields for the maps and point series (PIOMAS 2021 input) and the ICESat-2 pass-cells with the matched
-    model values (same QC as Table 5: extent >= 2 km, >= 20 segments, median segment uncertainty <= 1 m)."""
+    model values (same QC as Table 3: extent >= 2 km, >= 20 segments, median segment uncertainty <= 1 m)."""
     def load():
         year, window = 2021, FS["piomas_window"]
         m = [d for d in sorted(glob.glob(os.path.join(BASE, "results", FS["piomas2010"], f"*_{window}_{year}_*")))
@@ -328,7 +332,7 @@ def fig12_data():
         D.times = pd.to_datetime(pd.read_csv(os.path.join(edir, "sample_times.csv"))["time"])
         D.months = D.times.dt.month.values
         D.points = pd.read_csv(os.path.join(edir, "candidate_point_timeseries.csv"))
-        is2c = "/glade/derecho/scratch/skygale/observations/ICESat2_IS2SITDAT4_cells"
+        is2c = f"{OBS_DIR}/ICESat2_IS2SITDAT4_cells"
         D.pcd = pd.read_parquet(f"{is2c}/pass_cells.parquet").query("in_domain").reset_index(drop=True)
         D.qc = ((D.pcd.extent_km >= 2.0) & (D.pcd.n_seg >= 20) & (D.pcd.unc_med <= 1.0)).values
         D.E = np.load(f"{is2c}/eval/{FS['cells_eng']}_cells.npz")
@@ -422,8 +426,8 @@ SENS_GROUPS = [  # (group, [(config key in the summary CSV, row label)]), top to
 
 
 def table_values():
-    """Tables 2-4 perfect-model values (final configuration, ocean cells, coarse-zero rule) -> ({"MESACLIP": DataFrame,
-    "FOSI": DataFrame} with one row per method, the methods shown in Table 2 (final1 also has MC-dropout)).
+    """Perfect-model values for Figs. 5 and 7 (final configuration, ocean cells, coarse-zero rule) -> ({"MESACLIP": DataFrame,
+    "FOSI": DataFrame} with one row per method, the methods shown in those figures).
     Sources: evaluation/corrected_calibration/{MESA,FOSI}_*{,_ocean_metrics}.csv (det/bilinear CRPS = MAE)."""
     def load():
         C = f"{BASE}/evaluation/corrected_calibration"
@@ -441,16 +445,6 @@ def table_values():
             return pd.DataFrame(rows).T
         P = {ds: perfect(ds) for ds in ("MESACLIP", "FOSI")}
         methods = ["EngressNet", "Deterministic U-Net", "Bilinear"]
-        if FINAL_SET == "final1":  # 2026-11-14: MC-dropout baseline (E2; 4-window mean of seed 0) from the D-metric outputs
-            DM = f"{BASE}/results/revisions_2026-11/D_metrics"
-            keys = {"RMSE": "Ensemble-mean RMSE", "Pattern Corr": "Pattern Corr (ensemble mean / point value)", "CRPS": "CRPS (point mass: MAE)"}
-            for ds, pre in (("MESACLIP", "MESA"), ("FOSI", "FOSI")):
-                cols = [pd.read_csv(f"{DM}/{pre}_{w}_extra_E2.csv", index_col=0)["MC-dropout U-Net"] for w in ("2000-2005", "2005-2010", "2010-2015")]
-                cols.append(pd.read_csv(f"{DM}/{pre}_2015-2020_extra_E.csv", index_col=0)["MC-dropout U-Net s0"])
-                mc = pd.concat(cols, axis=1).apply(pd.to_numeric, errors="coerce").mean(axis=1)
-                for k, dk in keys.items():
-                    P[ds].loc["MC-dropout U-Net", k] = mc[dk]
-            methods.append("MC-dropout U-Net")
         return P, methods
     return cached("tables", load)
 
@@ -525,8 +519,8 @@ def subgrid_values(nmin=6):
     """Sub-grid variability bar: pooled within-1 deg standard deviation of 0.1 deg thickness, every source sampled at the
     same QC'd ICESat-2 pass-cells on the same day (Oct 2018 - Dec 2021, groups of >= nmin pass-cells per (day, 1 deg cell));
     ICESat-2 measurement-noise variance removed. Also writes observations/data/alongtrack_eval/cice_ceiling_bar<SFX>.csv
-    (used by the Table 5 chart). Returns {bar name: std (m)}, first entry ICESat-2."""
-    import calibration_options_compare as c  # noqa: E402  (shared ICESat-2 pass-cell tools: QC masks, noise model)
+    (used by the Table 3 chart). Returns {bar name: std (m)}, first entry ICESat-2."""
+    import is2_common as c  # noqa: E402  (observations/processing: ICESat-2 pass-cell tables, QC masks, noise model)
 
     def pooled_std(F, groups, dof):
         X = F[:, None] if F.ndim == 1 else F
@@ -560,6 +554,7 @@ def subgrid_values(nmin=6):
     print(f"{len(groups)} (day, 1° cell) groups, {sum(map(len, groups))} pass-cells; ICESat-2 raw {np.sqrt(obs_var):.3f} m, "
           f"noise {np.sqrt(noise_var):.3f} m")
     print({k.replace("\n", " "): f"{v:.3f} m ({v / ref:.0%})" for k, v in vals.items()})
+    os.makedirs(f"{BASE}/observations/data/alongtrack_eval", exist_ok=True)
     pd.Series({k.replace("\n", " "): v for k, v in vals.items()}, name="pooled within-1° std (m)").to_csv(
         f"{BASE}/observations/data/alongtrack_eval/cice_ceiling_bar{SFX}.csv")
     return vals
@@ -571,7 +566,7 @@ def subgrid_values(nmin=6):
 # ### Figure 2: Domain overview map
 
 # %%
-edir = os.path.join(glob.glob(f"{BASE}/results/MESA_final_ema/*2015-2020*")[0], "eval_data")
+edir = os.path.join(resolve_run_window_dir("results", FS["MESA"]["eng"], WINDOW), "eval_data")  # domain geometry only (same in every run)
 meta = json.load(open(os.path.join(edir, "meta.json")))
 bbox = {**meta["bbox"], "lat_min": 54.0}  # southern edge extended 60 -> 54 N to show more of the Bering Sea
 candidate_points = {**meta["candidate_points"], **POINT_HOPE}
@@ -961,7 +956,7 @@ figsize = (14, 5)
 columns = [  # (setting, dataset, region, column title)
     ("perfect model 2021", "MESACLIP", "all ocean", "(a) MESACLIP (Perfect Model)"),
     ("perfect model 2021", "FOSI", "all ocean", "(b) FOSI (Perfect Model)"),
-    ("ICESat-2 testbed", "FOSI on PIOMAS", "Table 5 pass-cells", "(c) ICESat-2 Testbed"),
+    ("ICESat-2 testbed", "FOSI on PIOMAS", "Table 3 pass-cells", "(c) ICESat-2 Testbed"),
 ]
 thresholds = [0.15]
 methods = ["Bilinear", "Deterministic U-Net", "EngressNet", "Seed/window ensemble (det.)"]
@@ -1751,16 +1746,13 @@ for s in ("top", "right"):
 ax.set_title("Sea ice thickness variability inside EngressNet's 1° input cells, at ICESat-2 tracks (2018–2021)", loc="left", fontsize=10)
 fig.text(0.01, -0.03, "Pooled within-cell standard deviation, every source sampled at the same ICESat-2 pass-cells on the same "
          "day. ICESat-2: measurement noise removed.\n"
-         + ("EngressNet: average over its 80 ensemble members; det-MSE: over its 4 training windows; "
-            if FINAL_SET == "final1" else "EngressNet: average over its 20 ensemble members; det-MSE: one model; ")
+         + "EngressNet: average over its 20 ensemble members; det-MSE: one model; "
          + "MESACLIP: over its 6 members.", fontsize=8, color=muted)
 fig.tight_layout()
-outpath = f"{BASE}/figures/figures_v1/cice_ceiling_bar.png" if FINAL_SET == "final1" else f"{BASE}/figures/figures_v2/supplementary/cice_ceiling_bar.png"
+outpath = f"{BASE}/figures/figures_v2/supplementary/cice_ceiling_bar.png"
 bump_fonts(fig)
 fig.savefig(outpath, dpi=250, bbox_inches="tight")
 plt.close(fig)
-if FINAL_SET == "final1":
-    shutil.copy(outpath, f"{BASE}/observations/figures/15b_cice_ceiling_bar.png")
 show(outpath)
 
 # %% [markdown]
@@ -1777,23 +1769,18 @@ methods = ["EngressNet", "Deterministic U-Net", "Bilinear"]
 bar_width, value_fontsize = 0.6, 8
 # left panel (CRPS)
 crps_ticklabels = ["EngressNet", "Deterministic\n(MAE)", "Bilinear\n(MAE)"]
-crps_ylabel, crps_title = "CRPS vs ICESat-2 (m)", "Table 5: ICESat-2 CRPS"
+crps_ylabel, crps_title = "CRPS vs ICESat-2 (m)", "Table 3: ICESat-2 CRPS"
 # right panel (sub-grid variability)
 var_ticklabels = ["EngressNet", "Deterministic", "Bilinear"]
-var_ylabel, var_title, var_ylim = "Within-1° std / ICESat-2", "Table 5: sub-grid variability", (0, 1.4)   # room for the legend above the 1.0 line
+var_ylabel, var_title, var_ylim = "Within-1° std / ICESat-2", "Table 3: sub-grid variability", (0, 1.4)   # room for the legend above the 1.0 line
 truth_line_styles = {"FOSI truth": "--", "MESACLIP truth": ":"}
 var_legend = dict(fontsize=7, loc="upper right")
 
 # --- data ---
-if FINAL_SET == "final1":
-    s = pd.read_csv(f"{BASE}/observations/data/alongtrack_eval/scoreboard.csv")
-    s = s[(s.reference == "mean") & (s.subset == "all")].set_index("estimate")
-    crps = {"EngressNet": s.loc["EngressNet (final)", "CRPS"], "Deterministic U-Net": s.loc["det-MSE", "MAE of mean"],
-            "Bilinear": s.loc["bilinear", "CRPS"]}
-else:  # revised final model: evaluation/revisions/is2_crps_basis.py (FINAL_SET=final2), pass-cell means
-    s = pd.read_csv(f"{BASE}/results/revisions_2026-11/is2_crps_basis{SFX}.csv", index_col=0).loc["pass-cell mean"]
-    crps = {"EngressNet": s["EngressNet CRPS K=20 (per window, mean of 4)"], "Deterministic U-Net": s["Deterministic MAE (per window, mean of 4)"],
-            "Bilinear": s["Bilinear MAE"]}
+# evaluation/revisions/is2_crps_basis.py, pass-cell means
+s = pd.read_csv(f"{BASE}/results/revisions_2026-11/is2_crps_basis{SFX}.csv", index_col=0).loc["pass-cell mean"]
+crps = {"EngressNet": s["EngressNet CRPS K=20 (per window, mean of 4)"], "Deterministic U-Net": s["Deterministic MAE (per window, mean of 4)"],
+        "Bilinear": s["Bilinear MAE"]}
 b = pd.read_csv(f"{BASE}/observations/data/alongtrack_eval/cice_ceiling_bar{SFX}.csv", index_col=0).iloc[:, 0]
 is2 = b["ICESat-2 (observed)"]
 var = {"EngressNet": b["EngressNet (final) on PIOMAS"] / is2, "Deterministic U-Net": b["Deterministic U-Net (det-MSE) on PIOMAS"] / is2,
@@ -1826,7 +1813,7 @@ with matplotlib.rc_context(rc):
 
     fig.savefig(out("supplementary/icesat2_crps_var.png"), dpi=250)
     plt.close(fig)
-print("Table 5 CRPS", {k: round(v, 4) for k, v in crps.items()}, "| sub-grid ratio", {k: round(v, 3) for k, v in var.items()})
+print("Table 3 CRPS", {k: round(v, 4) for k, v in crps.items()}, "| sub-grid ratio", {k: round(v, 3) for k, v in var.items()})
 show("supplementary/icesat2_crps_var.png")
 
 # %%

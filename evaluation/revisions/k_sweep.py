@@ -9,6 +9,9 @@ CRPS (K^2 estimator as the tables, and the fair estimator), spread-skill sqrt((K
 K -> inf ensemble-mean RMSE from MSE_K = MSE_inf + s^2/K (s^2 = mean unbiased member variance).
 Writes results/revisions_2026-11/k_sweep_<FINAL_SET>.csv (one row per dataset, seed, K) and prints the seed ranges.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import json
 import os
@@ -17,7 +20,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 from final_set import NAME as FINAL_SET  # noqa: E402
 

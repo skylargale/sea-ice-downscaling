@@ -1,20 +1,23 @@
 """
-Final round part 3, item 6 (2026-11-17): Table 5 bias and correlation against ICESat-2 for the FOSI-trained EngressNet (ensemble
-mean, 20 members), the det-MSE U-Net and bilinear PIOMAS, on PIOMAS input; same QC and cell set as Table 5 (is2_crps_basis.py /
+Final round part 3, item 6 (2026-11-17): Table 3 bias and correlation against ICESat-2 for the FOSI-trained EngressNet (ensemble
+mean, 20 members), the det-MSE U-Net and bilinear PIOMAS, on PIOMAS input; same QC and cell set as Table 3 (is2_crps_basis.py /
 is2_spread_error.py: winters 15 Oct 2018 - 30 Apr 2022, extent >= 2 km, >= 20 segments, median segment uncertainty <= 1 m, every
-estimate finite). Bias = mean(estimate - reference); r = Pearson over pass-cells. References: pass-cell means (Table 5) and
+estimate finite). Bias = mean(estimate - reference); r = Pearson over pass-cells. References: pass-cell means (Table 3) and
 pass-cell medians (the "median offset": how much thicker each estimate is than the medians).
 Writes results/revisions_2026-11/part3_is2_bias_r.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import sys
 
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, f"{V6}/observations/processing")
 sys.path.insert(0, f"{V6}/evaluation/revisions")
-import calibration_options_compare as c  # noqa: E402
+import is2_common as c  # noqa: E402
 from final_set import SETS  # noqa: E402
 
 pcd = c.PCD

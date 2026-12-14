@@ -1,4 +1,13 @@
-"""Production build script, run by submit_build_X_Y_from_MESA-HR_daily.sh (the matching .ipynb was older and was retired 2026-11-13)."""
+"""Historical daily MESACLIP X/Y pair (step 1 of the MESACLIP training data; see the README).
+
+Builds X_MESA_HR_HIST_daily_{interp,avg}.nc / Y_MESA_HR_HIST_daily.nc in $DATA_ROOT/downscaling/training_data/mesa_hist_1920-2005/
+from NSF NCAR GDEX d651007 (CESM1.3 high-resolution historical, 9 members with daily sea ice, 1920-2005). Then
+build_X_Y_from_MESA-HR_daily_rcp85.py (2006-2025) and stitch_MESA_HR_daily_hist_rcp85.py (join).
+Run by submit_build_X_Y_from_MESA-HR_daily.sh.
+"""
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import GDEX_DIR, SCRIP_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 import glob
 import torch
@@ -43,10 +52,10 @@ def collect_files(dirs, vars, start_year):
 # ---------- Directories on glade ----------
 
 low_res_dirs = sorted(
-    glob.glob('/glade/campaign/collections/gdex/data/d651030/BHIST/*')  # /BHIST or /BRCP85
+    glob.glob(f'{GDEX_DIR}/d651030/BHIST/*')  # /BHIST or /BRCP85
 )
 high_res_dirs = sorted(
-    glob.glob('/glade/campaign/collections/gdex/data/d651007/b.e13.*')  # /d651007 or /d651009
+    glob.glob(f'{GDEX_DIR}/d651007/b.e13.*')  # /d651007 or /d651009
 )
 
 # Member .001 (b.e13...sehires38-1850-2005.001) only archives ice/ output at
@@ -97,7 +106,7 @@ print("Region select done.")
 
 # ---------- Native grids ----------
 
-atm_dir = "/glade/p/cesmdata/cseg/inputdata/share/scripgrids/"
+atm_dir = f"{SCRIP_DIR}/"
 # nat_atm_lr = xr.open_dataset(atm_dir + "ne30np4_091226_pentagons.nc")
 nat_atm_hr = xr.open_dataset(atm_dir + "ne120np4_pentagons_100310.nc")
 
@@ -214,7 +223,9 @@ dst_1deg_b = xr.Dataset({
 
 print("Building/locating regridders...")
 
-WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
+WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+os.makedirs(WEIGHTED_GRIDS_DIR, exist_ok=True)
+os.makedirs(f"{TRAINING_DATA_DIR}/mesa_hist_1920-2005", exist_ok=True)
 
 # Ice interpolated
 regridder_ice_to_1deg_interp = xe.Regridder(
@@ -453,7 +464,7 @@ for method in ("interp", "avg"):
     X_ds = X_ds.transpose("ensemble", "time", "channel", "lat", "lon")  # arrange dimensions
 
     # Save
-    save_path = f"/glade/derecho/scratch/skygale/downscaling/training_data/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_{method}.nc"
+    save_path = f"{TRAINING_DATA_DIR}/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_{method}.nc"
     X_ds.to_netcdf(save_path)
     print("\nSaved to:", save_path)
 
@@ -523,15 +534,15 @@ Y_ds.attrs["variables"] = (
 )
 
 # Save
-save_path = "/glade/derecho/scratch/skygale/downscaling/training_data/mesa_hist_1920-2005/Y_MESA_HR_HIST_daily.nc"
+save_path = f"{TRAINING_DATA_DIR}/mesa_hist_1920-2005/Y_MESA_HR_HIST_daily.nc"
 Y_ds.to_netcdf(save_path)
 print("\nSaved to:", save_path)
 
 # ### 5. Check shapes
 
-X1 = xr.open_dataset('/glade/derecho/scratch/skygale/downscaling/training_data/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_interp.nc').X
-X2 = xr.open_dataset('/glade/derecho/scratch/skygale/downscaling/training_data/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_avg.nc').X
-Y = xr.open_dataset('/glade/derecho/scratch/skygale/downscaling/training_data/mesa_hist_1920-2005/Y_MESA_HR_HIST_daily.nc').Y
+X1 = xr.open_dataset(f'{TRAINING_DATA_DIR}/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_interp.nc').X
+X2 = xr.open_dataset(f'{TRAINING_DATA_DIR}/mesa_hist_1920-2005/X_MESA_HR_HIST_daily_avg.nc').X
+Y = xr.open_dataset(f'{TRAINING_DATA_DIR}/mesa_hist_1920-2005/Y_MESA_HR_HIST_daily.nc').Y
 
 print(X1.shape, X2.shape, Y.shape)
 

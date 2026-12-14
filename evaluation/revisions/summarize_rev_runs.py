@@ -1,21 +1,19 @@
 """
-Revisions 2026-11: score every revision run (H, F, G, E) on the same basis as the paper (ocean cells, coarse-zero rule, original
-truth after restore_raw_truth.py), and write one table per experiment with the mean and min-max over seeds.
+Appendix A4 (extrapolation beyond the training period): scores the MESACLIP model trained on 2000-2010
+(results/REV_G_MESA_extrap, test year 2021, and results/REV_G_MESA_extrap_eval, test years 2015-2020) on the same basis
+as the paper (ocean cells, coarse-zero rule, original truth after restore_raw_truth.py), with bilinear interpolation on
+the same years for reference.
 
 Per run (from eval_data/fields.npz):
   recompute_ocean_metrics.window_metrics: RMSE, MAE, bias, pattern r, gradient MAE, SSIM, IIEE (1e-4 m), coastal RMSE of the
-    ensemble mean (EngressNet-type runs) or the deterministic prediction (det-MSE runs)
-  CRPS (K^2 estimator; = MAE for one member), corrected spread-skill overall and per thickness type (ensemble-mean bins),
+    ensemble mean
+  CRPS (K^2 estimator), corrected spread-skill overall and per thickness type (ensemble-mean bins),
   rank-histogram fraction outside the ensemble (rdeb.detection_limited ties, ideal 2/(K+1)), IIEE at 0.15 m
-Experiments:
-  H  MESACLIP 2015-2020: concat (paper seed 0 = MESA_final_ema + REV_H_MESA_concat seeds 1-2), mult, mult+bottleneck, add_feat
-  F  random 2190 days from 2000-2020 vs consecutive 2015-2020, MESACLIP (contiguous = H concat) and FOSI
-     (contiguous = FOSI_final_ema seed 0 + REV_F_FOSI_contiguous seeds 1-2)
-  G  2000-2010-trained MESACLIP model tested on 2015..2021, with bilinear on the same years for reference
-  E  per-run scores of E1 det-MSE seeds and E2 MC-dropout (the ensemble scores of the seed/window ensemble come from
-     spatial_prob_metrics.py --seedwin)
-Writes results/revisions_2026-11/rev_{H,F,G,E}_{per_run,summary}.csv and prints the summaries.
+Writes results/revisions_2026-11/rev_G_summary.csv and prints it.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import re
@@ -25,7 +23,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training"))
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 import recompute_ocean_metrics as rom  # noqa: E402
@@ -71,7 +69,7 @@ def prob_stats(fp):
         d["spread-skill"] = ssr[4]
         d.update({f"SSR {r}": ssr[i] for i, r in enumerate(REG)})
         d["rank outside frac"] = out / n[4]
-    # IIEE at 0.15 m for the ensemble mean / point value, same definition as Tables 2/3
+    # IIEE at 0.15 m for the ensemble mean / point value, same definition as Figs. 5 and 7
     H = T.shape[-2]
     hlat = f["hlat"][:H] if f["hlat"].shape[0] != H else f["hlat"]
     pm = torch.from_numpy(f["Y_pred_phys"]); tt = torch.from_numpy(T); ocean = torch.from_numpy(M[:, 0] <= 0.5)
@@ -112,48 +110,16 @@ def table(rows, keys, name):
     return df
 
 
-exp = sys.argv[1:] or ["H", "F", "G", "E"]
-if "H" in exp:
-    rows = []
-    for mode, batches in (("concat (paper)", ["MESA_final_ema", "REV_H_MESA_concat"]), ("mult", ["REV_H_MESA_mult"]),
-                          ("mult + bottleneck", ["REV_H_MESA_multbott"]), ("add_feat", ["REV_H_MESA_addfeat"])):
-        for b in batches:
-            for d in runs(b, "2015-2020"):
-                rows.append({"mode": mode, "seed": seed_of(d) if b != "MESA_final_ema" else 0, "run": os.path.basename(os.path.normpath(d)), **score(d)})
-                print("H", mode, rows[-1]["run"], flush=True)
-    table(rows, ["mode"], "H")
-if "F" in exp:
-    rows = []
-    for ds, arms in (("MESACLIP", (("random days", ["REV_F_MESA_random"]), ("consecutive 2015-2020", ["MESA_final_ema", "REV_H_MESA_concat"]))),
-                     ("FOSI", (("random days", ["REV_F_FOSI_random"]), ("consecutive 2015-2020", ["FOSI_final_ema", "REV_F_FOSI_contiguous"])))):
-        for arm, batches in arms:
-            for b in batches:
-                for d in runs(b, None if "random" in b else "2015-2020"):
-                    rows.append({"dataset": ds, "arm": arm, "seed": seed_of(d), "run": os.path.basename(os.path.normpath(d)), **score(d)})
-                    print("F", ds, arm, rows[-1]["run"], flush=True)
-    table(rows, ["dataset", "arm"], "F")
-if "G" in exp:
-    rows = []
-    for d in runs("REV_G_MESA_extrap") + runs("REV_G_MESA_extrap_eval"):
-        yr = int(re.search(r"2000-2010_(\d{4})", d).group(1))
-        s = score(d)
-        bl = rom.window_metrics(os.path.join(d, "eval_data", "fields.npz"))["Bilinear"]
-        rows.append({"test year": yr, "gap (yr)": yr - 2010, "run": os.path.basename(os.path.normpath(d)), **s,
-                     "bilinear RMSE": bl["RMSE"], "bilinear MAE (= CRPS)": bl["MAE"], "RMSE / bilinear": s["RMSE"] / bl["RMSE"],
-                     "CRPS / bilinear MAE": s["CRPS (1 member: MAE)"] / bl["MAE"]})
-        print("G", yr, flush=True)
-    df = pd.DataFrame(rows).sort_values("test year")
-    df.to_csv(f"{OUT}/rev_G_summary.csv", index=False)
-    print("\n===== G"); print(df.drop(columns=["run"]).round(4).to_string(index=False))
-if "E" in exp:
-    rows = []
-    for ds, pre in (("MESACLIP", "MESA"), ("FOSI", "FOSI")):
-        for lab, batches, det in (("det-MSE seeds 0-2", [f"{pre}_detmse_ema", f"REV_E1_{pre}_detmse_seed1", f"REV_E1_{pre}_detmse_seed2"], True),
-                                  ("MC-dropout p=0.1", [f"REV_E2_{pre}_mcdropout", f"REV_E2_{pre}_mcdropout_seed1", f"REV_E2_{pre}_mcdropout_seed2"], False)):
-            for b in batches:
-                for d in runs(b):
-                    w = re.search(r"_(\d{4}-\d{4})_2021_", d).group(1)
-                    sd = int(b[-1]) if b[-1].isdigit() else 0
-                    rows.append({"dataset": ds, "method": lab, "window": w, "seed": sd, "run": os.path.basename(os.path.normpath(d)), **score(d, det=det)})
-                    print("E", ds, lab, w, sd, flush=True)
-    table(rows, ["dataset", "method"], "E")
+# Appendix A4: the 2000-2010-trained MESACLIP model tested on each year 2015-2021
+rows = []
+for d in runs("REV_G_MESA_extrap") + runs("REV_G_MESA_extrap_eval"):
+    yr = int(re.search(r"2000-2010_(\d{4})", d).group(1))
+    s = score(d)
+    bl = rom.window_metrics(os.path.join(d, "eval_data", "fields.npz"))["Bilinear"]
+    rows.append({"test year": yr, "gap (yr)": yr - 2010, "run": os.path.basename(os.path.normpath(d)), **s,
+                 "bilinear RMSE": bl["RMSE"], "bilinear MAE (= CRPS)": bl["MAE"], "RMSE / bilinear": s["RMSE"] / bl["RMSE"],
+                 "CRPS / bilinear MAE": s["CRPS (1 member: MAE)"] / bl["MAE"]})
+    print("G", yr, flush=True)
+df = pd.DataFrame(rows).sort_values("test year")
+df.to_csv(f"{OUT}/rev_G_summary.csv", index=False)
+print("\n===== G"); print(df.drop(columns=["run"]).round(4).to_string(index=False))

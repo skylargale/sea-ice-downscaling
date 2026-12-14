@@ -3,35 +3,38 @@
 # PBS template for train_engressnet.py on Casper: daily FOSI (CESM high-res, JRA55-forced, 1 realization, 1958-2021).
 #
 # Every option is an environment variable (qsub -v ...); the defaults reproduce the earliest daily runs, so the final
-# model's flags are passed explicitly. Final model (FINAL2, recommended_config.md):
+# model's flags are passed explicitly. Final model (see README.md):
 #   qsub -v DATA_VARIANT=avg,TRAIN_YEARS=2000-2020,TEST_YEARS=2021,TRAIN_RANDOM_DAYS=1825,RANDOM_DAYS_SEED=0,NOISE_AMP_MAP=true,\
 #           ENERGY_PATCH_SIZE=10,NOISE_LR_MULT=10,EMA_DECAY=0.997,COARSE_ZERO=true,BATCH_NAME=... submit_engressnet_daily.sh
-# (training/submit_final2_training.sh submits all FINAL2 runs). Submit from training/ so "#PBS -o .logs/" resolves.
+# (training/submit_final2_training.sh submits all FINAL2 runs). Submit from training/ so "#PBS -o ../logs/" resolves to the repo's logs/.
 # Memory: run_pipeline() loads the full daily X/Y arrays before filtering years (Y alone is ~9 GB).
 # ==============================================================
 
 #PBS -N FOSI_daily
-#PBS -A P93300065
+#PBS -A <PROJECT_CODE>
 #PBS -q casper
 #PBS -l select=1:ncpus=16:ngpus=1:mem=128GB:gpu_type=v100
 #PBS -l walltime=06:00:00
 #PBS -j oe
-#PBS -o .logs/
+#PBS -o ../logs/
 #PBS -m abe
-#PBS -M skycgale@uw.edu
+#PBS -M <EMAIL>
+# Repo paths (DATA_ROOT etc.): paths.sh at the repo root, found by walking up from the submit folder; see README.
+_r="${PROJECT_ROOT:-${PBS_O_WORKDIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}}"; while [ "$_r" != / ] && [ ! -f "$_r/paths.sh" ]; do _r="$(dirname "$_r")"; done
+source "$_r/paths.sh" || { echo "paths.sh not found: submit from inside the repo" >&2; exit 1; }
 
 set -euo pipefail
 
 # Which daily X variant: "avg" (area-mean coarse input, final model) or "interp".
 DATA_VARIANT="${DATA_VARIANT:-interp}"
 case "$DATA_VARIANT" in
-    interp) X_PATH="/glade/derecho/scratch/skygale/downscaling/training_data/X_FOSI_HR_JRA55_daily_interp.nc" ;;
-    avg)    X_PATH="/glade/derecho/scratch/skygale/downscaling/training_data/X_FOSI_HR_JRA55_daily_avg.nc" ;;
+    interp) X_PATH="$TRAINING_DATA_DIR/X_FOSI_HR_JRA55_daily_interp.nc" ;;
+    avg)    X_PATH="$TRAINING_DATA_DIR/X_FOSI_HR_JRA55_daily_avg.nc" ;;
     *) echo "Unknown DATA_VARIANT: $DATA_VARIANT (expected 'interp' or 'avg')" >&2; exit 1 ;;
 esac
 # Opt-in overrides of the X / Y files (one-off experiments, e.g. a conservative-regridded Y).
 X_PATH="${X_PATH_OVERRIDE:-$X_PATH}"
-Y_PATH="${Y_PATH_OVERRIDE:-/glade/derecho/scratch/skygale/downscaling/training_data/Y_FOSI_HR_JRA55_daily.nc}"
+Y_PATH="${Y_PATH_OVERRIDE:-$TRAINING_DATA_DIR/Y_FOSI_HR_JRA55_daily.nc}"
 
 # Cross-dataset evaluation / inference on other inputs: set both to evaluate against a different X/Y pair (e.g. PIOMAS
 # inputs with NUM_EPOCHS=0 and INIT_CHECKPOINT). Must be given together, with TRAIN_YEARS and TEST_YEARS both set
@@ -68,7 +71,7 @@ LATE_MASK_FUSION="${LATE_MASK_FUSION:-false}"
 # Deterministic U-Net baseline (noise off, coastal-weighted MSE)
 DETERMINISTIC_MSE="${DETERMINISTIC_MSE:-false}"
 
-# Final-model options (see recommended_config.md; all default off so older runs reproduce)
+# Final-model options (see README.md; all default off so older runs reproduce)
 NOISE_AMP_MAP="${NOISE_AMP_MAP:-false}"                # state-dependent noise amplitude maps
 ENERGY_PATCH_SIZE="${ENERGY_PATCH_SIZE:-0}"            # energy score over N x N px tiles (final: 10)
 NOISE_LR_MULT="${NOISE_LR_MULT:-1}"                    # lr multiplier for the noise parameters (final: 10)
@@ -112,9 +115,9 @@ echo "Init checkpoint: ${INIT_CHECKPOINT:-<none, random init>}   Collapse wind v
 module load conda
 conda activate seaice-downscaling
 
-# functions_engressnet.py imports evaluation/member_metrics.py. Absolute path on purpose: PBS spools the script before
-# running it, so BASH_SOURCE-relative paths point at the spool copy.
-export PYTHONPATH="/glade/work/skygale/projects/SeaIceDownscaling/evaluation:${PYTHONPATH:-}"
+# functions_engressnet.py imports evaluation/member_metrics.py. PROJECT_ROOT comes from paths.sh (PBS spools the script
+# before running it, so BASH_SOURCE-relative paths would point at the spool copy).
+export PYTHONPATH="$PROJECT_ROOT/evaluation:${PYTHONPATH:-}"
 
 cd "$PBS_O_WORKDIR"
 
@@ -149,7 +152,7 @@ ARGS=(--x-path "$X_PATH" --y-path "$Y_PATH" --num-epochs "$NUM_EPOCHS" --k "$K" 
 
 if [ -n "$BATCH_NAME" ]; then
     RUN_TAG="${PBS_JOBNAME}_${TRAIN_YEARS}_${TEST_YEARS}_${PBS_JOBID}"
-    ARGS+=(--output-dir "results/${BATCH_NAME}/${RUN_TAG}")
+    ARGS+=(--output-dir "$PROJECT_ROOT/results/${BATCH_NAME}/${RUN_TAG}")
 fi
 
 python train_engressnet.py "${ARGS[@]}"

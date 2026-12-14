@@ -1,7 +1,7 @@
 """
-EngressNet (Version6 final config) architecture schematic.
+EngressNet architecture schematic (paper Fig. 4).
 
-Matches training/functions_engressnet.py UNet + the FINAL configuration in recommended_config.md
+Matches training/functions_engressnet.py UNet + the final configuration in README.md
 (NOISE_AMP_MAP=true, ENERGY_PATCH_SIZE=10, NOISE_LR_MULT=10, K=20, BETA=0.8, DATA_VARIANT=avg).
 Writes engressnet_schematic_v6.{png,svg,pdf} next to this script.
 """
@@ -104,9 +104,9 @@ for yc in ROWS[:3]:
     ax.text((EX + EW + DX) / 2, yc - 8, "skip (concat)", ha="center", fontsize=8, color=GREY, style="italic")
 
 # final stage
-FX, FW, FH = DX - 40, DW + 80, 88
+FX, FW, FH = DX - 120, DW + 160, 88  # widened to the left so the first line fits; right edge unchanged
 box(FX, Y0 - FH / 2, FW, FH, "dec", "64 → 32 → 1",
-    ["×4 bilinear → 0.1° grid (150×310)", "+ Noise, Land mask", "4-conv fusion, then output conv"],
+    ["×4 bilinear + interp. → 0.1° grid (150×310)", "+ Noise, Land mask", "4-conv fusion, then output conv"],
     line_size=8.5, title_size=10.5)
 arrow((DX + 14, ROWS[0] - BH / 2), (DX + 14, Y0 + FH / 2))
 

@@ -3,10 +3,8 @@ member_metrics.py
 
 Per-member-then-average metric recomputation for MESACLIP runs, shared by
 functions_engressnet.py (compute_metrics_table's per_member path, applied
-automatically at training time for future runs) and the three evaluation
-notebooks (evaluation_plots.ipynb, evaluation_plots_daily.ipynb,
-compare_all_batches.ipynb), which retrofit already-finished MESACLIP runs
-by recomputing from the preds_all_phys already saved in eval_data/fields.npz.
+automatically at training time) and the evaluation scripts, which can
+retrofit already-finished MESACLIP runs by recomputing from the preds_all_phys already saved in eval_data/fields.npz.
 
 Why this exists: MESACLIP's saved "truth" (Y_test_phys) is a single CESM1
 ensemble-member realization, not an ensemble mean or a deterministic
@@ -50,7 +48,7 @@ import torch.nn.functional as F
 def is_mesaclip_run(name_or_path):
     """
     True for the "MESA_" run/batch-folder naming convention used
-    throughout Version4 for MESACLIP-sourced data (e.g.
+    for MESACLIP-sourced data (e.g.
     "MESA_daily_combo_avg", "MESA_el1_dmed_es1_..."), vs. "FOSI_" for the
     single-realization FOSI dataset. Checks only the final path component,
     so it works whether given a batch folder, a run folder, or a full

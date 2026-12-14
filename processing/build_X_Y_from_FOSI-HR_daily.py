@@ -1,4 +1,7 @@
-"""Production build script, run by submit_build_X_Y_from_FOSI-HR_daily.sh (the matching .ipynb was older and was retired 2026-11-13)."""
+"""Production build script, run by submit_build_X_Y_from_FOSI-HR_daily.sh."""
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import FOSI_HR_DIR, JRA55_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 # # Build perfect-model X/Y from FOSI_BGC HR (prescribed-atmosphere t13 run), daily
 #
@@ -49,7 +52,7 @@
 #   is already available to the model via the separate high-res land mask concatenated at
 #   its output, so the channel was dropped rather than patched.
 #
-# Run this on Casper/Derecho with `/glade/campaign` and `/glade/p/cesmdata` mounted.
+# Needs the FOSI_BGC output (FOSI_HR_DIR) and JRA55-do v1.5 (JRA55_DIR); both default to NCAR GLADE, see paths.py.
 
 import glob
 import warnings
@@ -65,10 +68,10 @@ warnings.filterwarnings("ignore", message="Input array is not C_CONTIGUOUS")
 # ### 1. Collect files
 
 RUN_DIR = Path(
-    "/glade/campaign/cgd/oce/projects/FOSI_BGC/HR/g.e22.TL319_t13.G1850ECOIAF_JRA_HR.4p2z.001"
+    f"{FOSI_HR_DIR}"
 )
 TSERIES_DIR = RUN_DIR / "ice" / "proc" / "tseries" / "day_1"
-JRA55_DIR = Path("/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap")
+JRA55_DIR = Path(f"{JRA55_DIR}")
 
 # Distinct from the existing monthly run_name ("FOSI_HR_JRA55") so this daily build
 # saves to its own files (X_FOSI_HR_JRA55_daily_*.nc / Y_FOSI_HR_JRA55_daily.nc) instead
@@ -231,7 +234,9 @@ dst_0p1deg = xr.Dataset({
 
 print("Building/locating regridders...")
 
-WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
+WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+os.makedirs(WEIGHTED_GRIDS_DIR, exist_ok=True)
+os.makedirs(TRAINING_DATA_DIR, exist_ok=True)
 
 regridder_hr_to_1deg_interp = xe.Regridder(
     grid_ice_hr, dst_1deg, method="bilinear", periodic=True,
@@ -430,7 +435,7 @@ for method in regridders_ice:
 
     X_ds = X_ds.transpose("ensemble", "time", "channel", "lat", "lon")
 
-    save_path = f"/glade/derecho/scratch/skygale/downscaling/training_data/X_{run_name}_{method}.nc"
+    save_path = f"{TRAINING_DATA_DIR}/X_{run_name}_{method}.nc"
     X_ds.to_netcdf(save_path)
     print("Saved to:", save_path)
 
@@ -459,7 +464,7 @@ Y_ds.attrs["created_by"] = "Sky Gale"
 Y_ds.attrs["date_created"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 Y_ds.attrs["variables"] = "hi_d: sea ice thickness (m)"
 
-save_path = f"/glade/derecho/scratch/skygale/downscaling/training_data/Y_{run_name}.nc"
+save_path = f"{TRAINING_DATA_DIR}/Y_{run_name}.nc"
 Y_ds.to_netcdf(save_path)
 print("Saved to:", save_path)
 
@@ -469,9 +474,9 @@ print("Saved to:", save_path)
 # `ensemble` differs: 1 vs 10), plus a tight-domain wind quiver check zoomed to the actual
 # regional bbox so individual arrows are visible rather than rendering as solid texture.
 
-X_interp = xr.open_dataset(f"/glade/derecho/scratch/skygale/downscaling/training_data/X_{run_name}_interp.nc").X
-X_avg = xr.open_dataset(f"/glade/derecho/scratch/skygale/downscaling/training_data/X_{run_name}_avg.nc").X
-Y_check = xr.open_dataset(f"/glade/derecho/scratch/skygale/downscaling/training_data/Y_{run_name}.nc").Y
+X_interp = xr.open_dataset(f"{TRAINING_DATA_DIR}/X_{run_name}_interp.nc").X
+X_avg = xr.open_dataset(f"{TRAINING_DATA_DIR}/X_{run_name}_avg.nc").X
+Y_check = xr.open_dataset(f"{TRAINING_DATA_DIR}/Y_{run_name}.nc").Y
 print("X interp:", X_interp.shape, X_interp.channel.values)
 print("X avg:   ", X_avg.shape, X_avg.channel.values)
 print("Y:       ", Y_check.shape)
@@ -500,7 +505,7 @@ try:
     ax.quiver(lon2d, lat2d, u, v, transform=ccrs.PlateCarree())
     ax.set_title(f"JRA55 wind (true east/north, avg method), t={t}")
 
-    fig_path = f"/glade/derecho/scratch/skygale/downscaling/training_data/{run_name}_wind_check.png"
+    fig_path = f"{TRAINING_DATA_DIR}/{run_name}_wind_check.png"
     fig.savefig(fig_path, dpi=150, bbox_inches="tight")
     print("Wind check figure saved to:", fig_path)
 except Exception as exc:

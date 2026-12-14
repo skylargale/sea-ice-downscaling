@@ -5,12 +5,15 @@ Threshold probabilities P(SIT >= t), t = 0.15 m and 0.5 m (2026-11-18): Brier sc
 Forecast probability: EngressNet = fraction of its 20 members >= t; seed ensemble = fraction of its 10 det-MSE U-Nets (seeds 0-9);
 deterministic U-Net and bilinear = 0/1. Observed event: truth >= t (perfect model) / ICESat-2 pass-cell mean >= t (testbed).
 Regions (perfect model): all ocean cells; coastal band (ocean cells within 5 px of land, fe.coastal_band_mask as the coastal metrics);
-the five community cells of Table 4 (the run's nearest valid ocean cell, from the saved point series).
-Testbed: the Table 5 pass-cells (QC as is2_crps_basis.py, 161,376 cells, 15 Oct 2018 - 30 Apr 2022), FOSI-trained models on PIOMAS.
+the five community cells of Fig. 10 (the run's nearest valid ocean cell, from the saved point series).
+Testbed: the Table 3 pass-cells (QC as is2_crps_basis.py, 161,376 cells, 15 Oct 2018 - 30 Apr 2022), FOSI-trained models on PIOMAS.
 Also writes reliability-diagram data: one row per distinct forecast probability (member count k of K, so no binning), with
 the observed frequency and the number of cells (for the sharpness histogram).
 Outputs: results/revisions_2026-11/brier_scores_<FINAL_SET>.csv, reliability_<FINAL_SET>.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import sys
@@ -19,7 +22,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training"))
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
@@ -109,8 +112,8 @@ def main():
                 if reg in ("all ocean", "coastal band"):
                     rel += reliability_rows(P, o, base, K)
                 print(label, t, reg, {r["method"]: round(r["BSS vs bilinear"], 3) for r in rows[-4:]}, flush=True)
-    # ICESat-2 testbed (FOSI-trained models on PIOMAS), Table 5 cells
-    import calibration_options_compare as c
+    # ICESat-2 testbed (FOSI-trained models on PIOMAS), Table 3 cells
+    import is2_common as c
     pcd = c.PCD
     qc = ((pcd.extent_km >= 2.0) & (pcd.n_seg >= 20) & (pcd.unc_med <= 1.0)).values
     if "in_domain" in pcd:
@@ -126,7 +129,7 @@ def main():
         P = {"Bilinear": (B[ok] >= t).astype(float), "Deterministic U-Net": (seed[ok][:, 0] >= t).astype(float),
              "EngressNet": (M[ok] >= t).mean(1), "Seed/window ensemble (det.)": (seed[ok] >= t).mean(1)}
         o = (y >= t).astype(float)
-        base = {"setting": "ICESat-2 testbed", "dataset": "FOSI on PIOMAS", "threshold (m)": t, "region": "Table 5 pass-cells"}
+        base = {"setting": "ICESat-2 testbed", "dataset": "FOSI on PIOMAS", "threshold (m)": t, "region": "Table 3 pass-cells"}
         rows += score_rows(P, o, base)
         rel += reliability_rows(P, o, base, {"Bilinear": 1, "Deterministic U-Net": 1, "EngressNet": M.shape[1], "Seed/window ensemble (det.)": seed.shape[1]})
         print("ICESat-2", t, {r["method"]: round(r["BSS vs bilinear"], 3) for r in rows[-4:]}, flush=True)

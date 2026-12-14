@@ -12,10 +12,13 @@
 # Configs that need code not in functions_engressnet.py yet are marked [new flag]; they are added default-off and checked
 # bit-identical on the final-model flags before anything is submitted. "conservative truth" needs the 2021 conservative
 # targets (the existing conservative_targets/ files are bilinear in 2021); built first by processing/build_conservative_2021.py.
+# Repo paths (DATA_ROOT etc.): paths.sh at the repo root, found by walking up from the submit folder; see README.
+_r="${PROJECT_ROOT:-${PBS_O_WORKDIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}}"; while [ "$_r" != / ] && [ ! -f "$_r/paths.sh" ]; do _r="$(dirname "$_r")"; done
+source "$_r/paths.sh" || { echo "paths.sh not found: submit from inside the repo" >&2; exit 1; }
 set -euo pipefail
 cd "$(dirname "$0")"
 WHICH="${1:-both}"; PHASE="${2:-phase1}"; SUBMIT="${3:-}"
-TD=/glade/derecho/scratch/skygale/downscaling/training_data
+TD="$TRAINING_DATA_DIR"
 FINAL="DATA_VARIANT=avg,TRAIN_YEARS=2000-2020,TEST_YEARS=2021,TRAIN_RANDOM_DAYS=1825,RANDOM_DAYS_SEED=0,BETA=0.8,COARSE_ZERO=true"
 FINAL="$FINAL,NOISE_AMP_MAP=true,ENERGY_PATCH_SIZE=10,NOISE_LR_MULT=10,K=20,K_EVAL=20"
 
@@ -41,8 +44,9 @@ CONFIGS=(
   "nlr1|NOISE_LR_MULT=1|1"
   "noema|EMA_DECAY=0|1"
 )
-# 2026-11-16 (first top-up, jobs 6687043-72): TOPUP=(bigdomain construth depth5 globalz k3 k9 land05 nch2 nlr1 noampmap season tile15 tile30 tile5 uncorr), the MESA configs whose phase-1 RMSE or CRPS differed from the 5-seed final mean by less than the final seed range
-TOPUP=(interp latefusion noema)   # 2026-11-16 second top-up (user request): the remaining single-seed MESA rows, so every row has 3 seeds
+# The paper's MESACLIP rows have 3 seeds each: phase 1 gave seed 0; two top-ups added seeds 1-2, first for
+# TOPUP=(bigdomain construth depth5 globalz k3 k9 land05 nch2 nlr1 noampmap season tile15 tile30 tile5 uncorr), then for:
+TOPUP=(interp latefusion noema)
 
 run() {  # run <template> <jobname> <walltime> <vars>
     local cmd=(qsub -N "$2" -l "walltime=$3" -v "$4" "$1")

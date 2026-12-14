@@ -6,6 +6,9 @@ warm-up) of one forward pass at the paper's domain size (16 x 32 coarse input ->
 plus wall-clock training time of every FINAL2 run from its files (run_config.json written at start -> model_state_dict.pt at the
 end of training; excludes evaluation). Writes results/revisions_2026-11/compute_cost_final2.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import json
 import os
@@ -15,7 +18,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training")); sys.path.insert(0, os.path.join(V6, "evaluation"))
 import functions_engressnet as fe  # noqa: E402
 

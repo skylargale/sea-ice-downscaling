@@ -4,7 +4,7 @@
 #
 # Builds the daily MESA-HR (CESM-LE d651007/d651030) X/Y perfect-model pair:
 # X_MESA_HR_HIST_daily_{interp,avg}.nc / Y_MESA_HR_HIST_daily.nc in
-# /glade/derecho/scratch/skygale/downscaling. Pure CPU/memory regridding
+# $DATA_ROOT/downscaling/training_data/mesa_hist_1920-2005/ (step 1 of 3, see the README). Pure CPU/memory regridding
 # work (xESMF + pop_tools), no GPU needed.
 #
 # Submit with:  qsub submit_build_X_Y_from_MESA-HR_daily.sh
@@ -12,19 +12,16 @@
 # ==============================================================
 
 #PBS -N build_MESA_HR_daily
-#PBS -A P93300065
+#PBS -A <PROJECT_CODE>
 #PBS -q casper
 #PBS -l select=1:ncpus=8:mem=256GB
 #PBS -l walltime=24:00:00
 #PBS -j oe
-#PBS -o .logs/
+#PBS -o ../logs/
 #PBS -m abe
-#PBS -M skycgale@uw.edu
+#PBS -M <EMAIL>
 
-# -o .logs/ (trailing slash) keeps PBS's own default filename, routed into .logs/
-# instead of the processing/ root. Resolved relative to the submission
-# directory, so .logs/ must exist there before qsub runs (created below too, in
-# case this is submitted before the directory has been created interactively).
+# Submit from processing/; PBS output goes to the repo's logs/ (-o ../logs/).
 
 set -euo pipefail
 
@@ -35,7 +32,6 @@ module load conda
 conda activate seaice-downscaling
 
 cd "$PBS_O_WORKDIR"
-mkdir -p .logs
 
 python build_X_Y_from_MESA-HR_daily.py
 

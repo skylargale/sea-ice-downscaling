@@ -3,22 +3,25 @@
 15 Oct 2018 - 30 Apr 2022). Seed ensemble = the 10 det-MSE U-Nets trained on the same 1,825 days (seed 0:
 final2_detmse_piomas, seeds 1-9: final2_seedens_piomas, observations/inference/submit_seedens_obs_inference.py).
 
-Same QC and definitions as Table 5 (is2_crps_basis.py / is2_spread_error.py): pass-cells with extent >= 2 km, >= 20 segments,
-median segment uncertainty <= 1 m, every estimate finite (now also the 9 extra models), references = pass-cell means (Table 5) and
+Same QC and definitions as Table 3 (is2_crps_basis.py / is2_spread_error.py): pass-cells with extent >= 2 km, >= 20 segments,
+median segment uncertainty <= 1 m, every estimate finite (now also the 9 extra models), references = pass-cell means (Table 3) and
 medians. Scores: CRPS (K^2 estimator as the paper, and the fair estimator, unbiased for ensemble size), RMSE / bias / r of the
 ensemble mean, spread/error with and without the ICESat-2 observation-noise term, fraction of pass-cells outside the ensemble
 (ideal 2/(K+1)). Also each single det model (mean of the 10 single-model CRPS = MAE).
 Writes results/revisions_2026-11/is2_seed_ensemble.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import sys
 
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, f"{V6}/observations/processing")
 sys.path.insert(0, f"{V6}/evaluation/revisions")
-import calibration_options_compare as c  # noqa: E402
+import is2_common as c  # noqa: E402
 from final_set import SETS  # noqa: E402
 
 pcd = c.PCD
@@ -36,7 +39,7 @@ assert seed.shape[1] == 10, seed.shape
 ok = qc & np.isfinite(M).all(1) & np.isfinite(seed).all(1) & np.isfinite(B) & np.isfinite(pcd.h_mean.values) & np.isfinite(pcd.h_median.values)
 engb = np.load(f"{c.EV2}/{SETS['final2']['cells_eng']}_bins.npz")["members"].astype(float)
 W = c.contiguous_windows(c.qcB & np.isfinite(engb).all(1))
-print(f"pass-cells: {ok.sum()} (Table 5: 161,376) | seed-ensemble units: {list(S9['windows'])}")
+print(f"pass-cells: {ok.sum()} (Table 3: 161,376) | seed-ensemble units: {list(S9['windows'])}")
 
 
 def crps(X, y, fair):

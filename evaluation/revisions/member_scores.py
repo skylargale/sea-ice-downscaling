@@ -5,7 +5,7 @@ baseline (10 det-MSE U-Nets, seeds 0-9 on the same 1,825 days) scored as a singl
 ocean cells, both datasets. Bars in the charts stay the ensemble-mean (or single-model) values; these are the dots.
 
 Definitions are the paper's, imported from evaluation/revisions/spatial_prob_metrics.py (structure_metrics = the
-recompute_ocean_metrics.py ocean-cell definitions; IIEE 1e-4 m, cos-lat), so the ensemble-mean row reproduces Tables 2/3 and the
+recompute_ocean_metrics.py ocean-cell definitions; IIEE 1e-4 m, cos-lat), so the ensemble-mean row reproduces Figs. 5 and 7 and the
 spatial-metrics table exactly (checked and printed):
   RMSE, MAE, Pattern Corr, SSIM, Grad MAE, IIEE      per forecast, ocean cells
   FSS thr=0.5 m n=1                                   a single forecast is binary (exceedance 0/1); the ensemble row uses the
@@ -17,6 +17,9 @@ Ensemble-only scores (CRPS, spread-skill, energy, variogram) have no per-member 
 Writes results/revisions_2026-11/member_scores_<FINAL_SET>.csv (dataset, method, member, metrics) and prints member ranges.
 Usage (project root): python evaluation/revisions/member_scores.py [MESA FOSI]
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import sys
@@ -27,7 +30,7 @@ import torch
 import xarray as xr
 from scipy.ndimage import uniform_filter
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 import spatial_prob_metrics as spm  # noqa: E402  (also puts training/ and evaluation/ on sys.path)
 from final_set import FS, NAME as FINAL_SET  # noqa: E402

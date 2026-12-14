@@ -1,8 +1,7 @@
 """
 build_X_Y_PIOMAS_obs_2021_daily_v2_landfixed.py
 
-2021 counterpart of Version5/processing/build_X_Y_PIOMAS_obs_2020_daily_v2_landfixed.py.
-Fixes the same land-bleed regridding bug documented there: PIOMAS's raw hi field has no land
+Step 2 of the PIOMAS testbed inputs. Fixes a land-bleed regridding bug: PIOMAS's raw hi field has no land
 flag (land and zero-ice ocean are both literal 0.0, no NaN), so plain skipna=True regridding
 lets land's zero values bleed into coastal ocean cells' bilinear interpolation stencils. This
 masks confirmed-land cells (via PSC's official io.dat_360_120.output land/ocean mask -- static,
@@ -15,11 +14,14 @@ is affected by the land-bleed bug, since it's the only channel sourced from PIOM
 Run build_X_Y_PIOMAS_obs_2021_daily.py FIRST -- this script requires its output as OLD_X_PATH.
 
 Output: X_PIOMAS_obs_2021_daily_v2_interp.nc / Y_PIOMAS_obs_2021_daily_v2.nc in
-/glade/derecho/scratch/skygale/downscaling -- this is the version that should actually be
+$DATA_ROOT/downscaling -- this is the version that should actually be
 used as --test-x-path/--test-y-path for model inference, matching the 2020 precedent
 (X_PIOMAS_obs_2020_daily_v2_interp.nc was the file actually used for the paper's Fig 8 / Section
 4.6 results, NOT any of the separate, unused "biascorrected" proof-of-concept variants).
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import DOWNSCALING_DIR, OBS_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 import os
 import warnings
@@ -31,13 +33,13 @@ from datetime import datetime, timezone
 warnings.filterwarnings("ignore")
 
 YEAR = int(os.environ.get("PIOMAS_YEAR", "2021"))  # 2026-09-24: year overridable; default unchanged
-IO_MASK_PATH = "/glade/derecho/scratch/skygale/observations/PIOMAS_daily/utilities/io.dat_360_120.output"
-PIOMAS_DAILY_PATH = f"/glade/derecho/scratch/skygale/observations/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
+IO_MASK_PATH = f"{OBS_DIR}/PIOMAS_daily/utilities/io.dat_360_120.output"
+PIOMAS_DAILY_PATH = f"{OBS_DIR}/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
 FILE_TAG = os.environ.get("FILE_TAG", "")  # 2026-09-29: e.g. "_cdrv6" so the 2010-2023 rebuild doesn't overwrite existing years
-OLD_X_PATH = f"/glade/derecho/scratch/skygale/downscaling/application_inputs/piomas_2010-2023/X_PIOMAS_obs_{YEAR}{FILE_TAG}_daily_interp.nc"
-WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
-OUT_DIR = "/glade/derecho/scratch/skygale/downscaling/training_data"  # FOSI training files read for the land mask / coastfill
-PIOMAS_DIR = "/glade/derecho/scratch/skygale/downscaling/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
+OLD_X_PATH = f"{DOWNSCALING_DIR}/application_inputs/piomas_2010-2023/X_PIOMAS_obs_{YEAR}{FILE_TAG}_daily_interp.nc"
+WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+OUT_DIR = str(TRAINING_DATA_DIR)  # FOSI training files read for the land mask / coastfill
+PIOMAS_DIR = f"{DOWNSCALING_DIR}/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
 
 bbox_regrid = {"lon_min": -200, "lon_max": -130, "lat_min": 55, "lat_max": 85}
 lon_min_regrid = bbox_regrid["lon_min"] % 360

@@ -9,6 +9,9 @@ sit_type_metrics.py, so the MESACLIP numbers equal Fig. 8's.
 Writes results/revisions_2026-11/sit_type_table_<FINAL_SET>.csv and prints it.
 Run from the project root:  python evaluation/revisions/sit_type_table.py
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import sys
@@ -16,7 +19,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 import run_daily_eval_batch as rdeb  # noqa: E402

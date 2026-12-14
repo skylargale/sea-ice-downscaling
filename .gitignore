@@ -1,17 +1,43 @@
-*.nc
-.ipynb_checkpoints/
-__pycache__/
+# local configuration (DATA_ROOT etc., see README)
+paths.local
+
+# data, checkpoints and run outputs (live under DATA_ROOT or PROJECT_ROOT, never in git)
+data/
 results/
-saved_figs/
-logs/
-.logs/
-hpo_echo/
-optimization/log.txt
+weighted_grids/
+*.nc
+*.zarr/
+*.npz
+*.npy
+*.parquet
+*.pkl
+*.pt
+*.pth
+*.ckpt
 .member_metrics_cache.json
 .member_rmse_cache.json
 
-# generated figure outputs (made by figures/figures_v2/make_v2_figures.ipynb; not versioned)
+# logs
+logs/
+.logs/
+*.OU
+*.ER
+*.o[0-9]*
+*.e[0-9]*
+hpo_echo/
+optimization/log.txt
+
+# generated figures and tables
+saved_figs/
 *.png
+*.pdf
+*.svg
 *.csv
 figures/figures_v2/data_*/
+figures/figures_v2/supplementary/
 figures/figures_v2/final_results_table.*
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

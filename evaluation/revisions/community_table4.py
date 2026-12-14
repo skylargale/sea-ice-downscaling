@@ -1,5 +1,5 @@
 """
-Revisions 2026-11, task C.1: updated Table 4 (community nearest-cell values), test year 2021, final paper configuration
+Revisions 2026-11, task C.1: community nearest-cell values (Fig. 10; Table 4 of the submitted version), test year 2021, final paper configuration
 (EngressNet + EMA, K=20, coarse-zero rule, original truth; deterministic = det-MSE + EMA; seed 0; 4 training windows).
 
 Cell per community: the grid_iy/grid_ix already stored in evaluation/saved_figs/<batch>/_4window_aggregate/
@@ -9,10 +9,13 @@ Cell per community: the grid_iy/grid_ix already stored in evaluation/saved_figs/
 Per window, per sample (MESACLIP: 6 members x 365 days; FOSI: 365 days) at that cell:
   mean truth, mean prediction, bias = mean(pred - truth), MAE, RMSE
 then averaged over the 4 windows (bias and means are linear, so they equal the pooled-CSV values; MAE/RMSE are
-per-window-then-mean, like Table 2). Ice season = Nov-May of 2021 (Jan-May + Nov-Dec), a fixed calendar window so the
+per-window-then-mean, like Fig. 5). Ice season = Nov-May of 2021 (Jan-May + Nov-Dec), a fixed calendar window so the
 subset doesn't condition on the truth; a truth > 0.15 m subset is written to the CSV as well.
 Reads only; writes results/revisions_2026-11/table4_community.{csv,tex}.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 
@@ -21,11 +24,11 @@ import sys
 import numpy as np
 import pandas as pd
 
-BASE = "/glade/work/skygale/projects/SeaIceDownscaling"
+BASE = str(PROJECT_ROOT)
 V6 = BASE
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 from final_set import FS, NAME as FINAL_SET  # noqa: E402
-SFX = "" if FINAL_SET == "final1" else f"_{FINAL_SET}"
+SFX = f"_{FINAL_SET}"
 OUT = f"{BASE}/results/revisions_2026-11"
 BATCHES = {"MESACLIP": (FS["MESA"]["eng"], FS["MESA"]["det"]), "FOSI": (FS["FOSI"]["eng"], FS["FOSI"]["det"])}
 WINDOWS = FS["MESA"]["windows"]  # FINAL_SET (final_set.py); same windows for both datasets

@@ -1,24 +1,27 @@
 """
-Revisions 2026-11, follow-up 1: Table 5 CRPS on one consistent basis, against ICESat-2 pass-cell MEANS and MEDIANS.
-PIOMAS input, winters Oct 2018 - May 2022, FOSI-trained final checkpoints (4 windows), same QC as Table 5 / scoreboard.csv
+Revisions 2026-11, follow-up 1: Table 3 CRPS on one consistent basis, against ICESat-2 pass-cell MEANS and MEDIANS.
+PIOMAS input, winters Oct 2018 - May 2022, FOSI-trained final checkpoints (4 windows), same QC as Table 3 / scoreboard.csv
 (extent >= 2 km, >= 20 segments, median segment uncertainty <= 1 m), cells where every estimate is finite.
   bilinear PIOMAS: MAE (point value)
   deterministic U-Net (det-MSE + EMA): MAE, per window then averaged over the 4 windows   [primary]
-  EngressNet (EMA): CRPS of each window's K = 20 members (fair estimator, as Table 5), averaged over the 4 windows [primary]
+  EngressNet (EMA): CRPS of each window's K = 20 members (fair estimator, as Table 3), averaged over the 4 windows [primary]
   pooled versions for reference: deterministic = MAE of the 4-window mean; EngressNet = CRPS of all 80 members
 Writes results/revisions_2026-11/is2_crps_basis.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import OBS_DIR, PROJECT_ROOT, RESULTS_DIR  # noqa: E402
 import os
 import sys
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, "/glade/work/skygale/projects/SeaIceDownscaling/evaluation/revisions")
+sys.path.insert(0, f"{PROJECT_ROOT}/evaluation/revisions")
 from final_set import FS, NAME as FINAL_SET  # noqa: E402
-SFX = "" if FINAL_SET == "final1" else f"_{FINAL_SET}"
-IS2C = "/glade/derecho/scratch/skygale/observations/ICESat2_IS2SITDAT4_cells"
-OUT = f"/glade/work/skygale/projects/SeaIceDownscaling/results/revisions_2026-11/is2_crps_basis{SFX}.csv"
+SFX = f"_{FINAL_SET}"
+IS2C = f"{OBS_DIR}/ICESat2_IS2SITDAT4_cells"
+OUT = f"{RESULTS_DIR}/revisions_2026-11/is2_crps_basis{SFX}.csv"
 pcd = pd.read_parquet(f"{IS2C}/pass_cells.parquet").query("in_domain").reset_index(drop=True)
 qc = ((pcd.extent_km >= 2.0) & (pcd.n_seg >= 20) & (pcd.unc_med <= 1.0)).values
 E = np.load(f"{IS2C}/eval/{FS['cells_eng']}_cells.npz"); D = np.load(f"{IS2C}/eval/{FS['cells_det']}_cells.npz")

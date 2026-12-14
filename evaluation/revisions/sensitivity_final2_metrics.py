@@ -1,7 +1,7 @@
 """
 Final round (2026-11): scores for the Appendix A sensitivity tests on the final design (training/submit_sensitivity_final2.sh).
 
-Headline convention, as Tables 2/3 (evaluation/recompute_ocean_metrics.py, recompute_spread_skill.py): EngressNet ensemble
+Headline convention, as Figs. 5 and 7 (evaluation/recompute_ocean_metrics.py, recompute_spread_skill.py): EngressNet ensemble
 mean, ocean cells, 2021. Columns: MAE, RMSE, Bias, Grad MAE, Pattern Corr, SSIM, IIEE (1e-4 m and 0.15 m), Coastal MAE,
 Coastal RMSE (5-cell band), CRPS (all members), Energy score (whole ocean field, beta = 1, / sqrt(n ocean cells)), Spread-skill
 (sqrt((K+1)/K mean var) / RMSE). Formulas copied from those scripts so the appendix matches the main tables.
@@ -16,6 +16,9 @@ Like-for-like adjustments:
 Writes results/revisions_2026-11/sensitivity_final2/<DS>_runs.csv (one row per run and scoring) and <DS>_summary.csv (mean and
 min-max over seeds). Usage: python evaluation/revisions/sensitivity_final2_metrics.py [MESA FOSI]
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import json
 import os
@@ -26,7 +29,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training")); sys.path.insert(0, os.path.join(V6, "evaluation"))
 import functions_engressnet as fe  # noqa: E402
 

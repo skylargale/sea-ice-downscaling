@@ -18,6 +18,9 @@ input_swap_fill_<p>.csv (per-day coverage / fill fractions).
 
 usage: python build_input_swap.py topaz4ml c2s_smos petty_gpsat
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import DOWNSCALING_DIR, OBS_DIR, TRAINING_DATA_DIR  # noqa: E402
 import glob
 import io
 import os
@@ -29,11 +32,11 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-D = "/glade/derecho/scratch/skygale/downscaling/application_inputs/obs_inputs_2017-2022"
-RAW = "/glade/derecho/scratch/skygale/observations"
+D = f"{DOWNSCALING_DIR}/application_inputs/obs_inputs_2017-2022"
+RAW = str(OBS_DIR)
 XP = f"{D}/X_PIOMAS_obs_2017-2022_cdrv6_daily_v4_avg_coastfill.nc"
 YP = f"{D}/Y_PIOMAS_obs_2017-2022_cdrv6_daily_v2.nc"
-FOSI_X = "/glade/derecho/scratch/skygale/downscaling/training_data/X_FOSI_HR_JRA55_daily_avg.nc"
+FOSI_X = f"{TRAINING_DATA_DIR}/X_FOSI_HR_JRA55_daily_avg.nc"
 LAT0, LON0, NJ, NI = 60.0, 170.0, 21, 51
 # Coverage / fill accounting region: the context crop north of Bering Strait (lat 66-75, lon 178-209). TOPAZ4-ML's
 # model domain is closed at Bering Strait (no data in the Bering Sea), so it is judged, and later scored, where every

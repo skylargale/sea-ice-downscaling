@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Standalone driver for evaluation_plots_daily.ipynb's "Batch mode" section (section 16),
-so it can run headlessly under PBS instead of interactively in a live kernel.
+"""Per-run evaluation of saved runs, run headlessly under PBS (submit_daily_eval_batch.sh).
 
 Regenerates every figure/table (sections 00-16) for every run under a results/<BATCH_NAME>/
-directory, saving into evaluation/saved_figs/<BATCH_NAME>/<run_name>/ -- exactly matching what the
-notebook's own batch-mode cell (the BATCH_RUN_DIRS loop) produces. Kept as a plain .py file
-rather than `jupyter nbconvert --execute` since seaice-downscaling has no nbconvert/nbclient,
-the same constraint noted throughout this project's other batch-processing notebooks.
-
-`run_all_sections` below is a direct copy of evaluation_plots_daily.ipynb's batch-mode cell
-(cell id c8c99533, as of the 2026-08-10 PIOMAS-overlap/rolling-mean fix) -- if that cell
-changes, re-sync this file from it.
+directory, saving into evaluation/saved_figs/<BATCH_NAME>/<run_name>/ -- one folder per run.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import OBS_DIR, PIOMAS_GRID_DIR  # noqa: E402
 import argparse
 import json
 import os
@@ -161,13 +156,13 @@ def nearest_valid_index(lat_grid, lon_grid, exclude_hw, point_lat, point_lon_360
     return int(iy), int(ix), float(np.sqrt(dist2[iy, ix])) * 111.0
 
 
-PIOMAS_PATH = Path("/glade/campaign/cgd/ccr/yeager/OBS/seaice/PIOMAS/PIOMAS.hi.1978-2020.nc")
+PIOMAS_PATH = Path(f"{PIOMAS_GRID_DIR}/PIOMAS.hi.1978-2020.nc")
 # Real daily 2021 PIOMAS on the same native grid (confirmed 2026-09-15: identical (nlat, nlon)
 # = (120, 360), same grid_source as the monthly campaign file), extending coverage past the
-# monthly file's 2020 cutoff without touching that read-only /glade/campaign file. Additive
+# monthly file's 2020 cutoff without touching that read-only file. Additive
 # only -- if this path is ever missing, load_piomas() silently falls back to monthly-only
 # 1978-2020 coverage (unchanged prior behavior) rather than raising.
-PIOMAS_DAILY_2021_PATH = Path("/glade/derecho/scratch/skygale/observations/PIOMAS_daily/PIOMAS_hiday_2021.nc")
+PIOMAS_DAILY_2021_PATH = Path(f"{OBS_DIR}/PIOMAS_daily/PIOMAS_hiday_2021.nc")
 PIOMAS_MAX_GAP_DAYS = 20  # see the "Observational comparison" section markdown above
 
 

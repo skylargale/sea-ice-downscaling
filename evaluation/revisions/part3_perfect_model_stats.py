@@ -8,12 +8,11 @@ Per EngressNet run:
   item 1  ensemble-mean bias (m); with --det, the det-MSE U-Net bias; bilinear bias (Y_base_phys)
   item 2  rank histogram by ice type, binned by ensemble-mean SIT: open water/frazil < 0.15 m, thin 0.15-0.5, moderate 0.5-1,
           thick > 1 m, and pooled over all ocean cells. Rank of the truth among the K members, ties broken at random (as in
-          rank_hist_breakdown.py / the figures). Rank-0 and rank-K frequencies as multiples of the ideal 1/(K+1); % of truths
+          the figures). Rank-0 and rank-K frequencies as multiples of the ideal 1/(K+1); % of truths
           outside the ensemble (ideal 2/(K+1) = 9.5% for K = 20).
   item 3  per type: spread = sqrt((K+1)/K * mean member variance), RMSE of the ensemble mean, spread-skill = spread / RMSE, CRPS
           (headline K^2 estimator). Open water split by the coarse input (bilinear SIT < 1 cm = far from the edge, >= 1 cm = near it):
-          share of open-water cells, spread-skill, share of open-water squared error (as evaluation/diagnostics/
-          open_water_spread_skill_split.py).
+          share of open-water cells, spread-skill, share of open-water squared error.
   item 4  cells where the bilinear coarse SIT is exactly 0 (coarse_zero_mask): their share of ocean cells and the maximum truth.
 
 Usage (project root): python evaluation/revisions/part3_perfect_model_stats.py <label>=<eng run dir>[,<det run dir>] ...

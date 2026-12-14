@@ -2,15 +2,18 @@
 Revisions 2026-11, follow-up 2: why does bilinear have the lowest IIEE? Final configuration, 4 windows, 2021, ocean cells.
 
 For bilinear (Y_base_phys, land zeroed), the deterministic U-Net (det-MSE + EMA), the EngressNet ensemble mean and the
-EngressNet members (per member, then averaged), with the same definition as Tables 2/3 (fe.ice_edge_error: cos-lat weighted
+EngressNet members (per member, then averaged), with the same definition as Figs. 5 and 7 (fe.ice_edge_error: cos-lat weighted
 fraction of ocean area where pred > thr and truth > thr disagree):
   IIEE at thr = 1e-4 m (paper) and 0.15 m (sensitivity), split into
     over  = pred ice, truth open water      under = pred open water, truth ice      (IIEE = over + under)
   mean truth SIT in the 'under' cells (are the missed cells trace ice?)
 Zero-constraint check: fraction of coarse-zero ocean cells (Y_base_phys == 0) where each method is > 1e-4 m (should be 0).
-Also the full Table 2/3 metric row for bilinear from the existing ocean-metric files.
+Also the full Fig. 5/7 metric row for bilinear from the existing ocean-metric files.
 Writes results/revisions_2026-11/iiee_check.csv and tables23_three_methods.csv.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import sys
@@ -19,13 +22,13 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "training"))
 sys.path.insert(0, os.path.join(V6, "evaluation"))
 import functions_engressnet as fe  # noqa: E402
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 from final_set import FS, NAME as FINAL_SET  # noqa: E402
-SFX = "" if FINAL_SET == "final1" else f"_{FINAL_SET}"
+SFX = f"_{FINAL_SET}"
 
 OUT = f"{V6}/results/revisions_2026-11"
 THR = (1e-4, 0.15)
@@ -88,7 +91,7 @@ mean.to_csv(f"{OUT}/iiee_check{SFX}.csv", index=False)
 pd.set_option("display.width", 250); pd.set_option("display.max_columns", 30)
 print(mean.round(4).to_string(index=False))
 
-# full Table 2/3 rows incl. bilinear (existing ocean-metric files, 4-window mean; CRPS = MAE for single-valued methods)
+# full Fig. 5/7 rows incl. bilinear (existing ocean-metric files, 4-window mean; CRPS = MAE for single-valued methods)
 C = f"{V6}/evaluation/corrected_calibration"
 t = []
 for ds, eng, det in (("MESACLIP", FS["MESA"]["eng"], FS["MESA"]["det"]), ("FOSI", FS["FOSI"]["eng"], FS["FOSI"]["det"])):

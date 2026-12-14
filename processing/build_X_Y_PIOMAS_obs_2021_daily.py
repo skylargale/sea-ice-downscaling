@@ -1,11 +1,8 @@
 """
 build_X_Y_PIOMAS_obs_2021_daily.py
 
-2021 counterpart of Version5/processing/build_X_Y_PIOMAS_obs_2020_daily.py, adapted only for
-the year (PIOMAS_hiday_2021.nc already exists on glade; the NSIDC/CDR file used for 2020
-already covers through 2021-12-31 with no changes needed; the JRA55 wind files' filename
-date-suffix changed from ...210504.nc (2020) to ...220505.nc (2021) -- confirmed by listing
-/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap/ directly, not assumed).
+PIOMAS testbed inputs for one year (default 2021): PIOMAS daily SIT, NSIDC CDR SIC and JRA55-do winds on the 1-degree
+grid (X) and PIOMAS SIT on the 0.1-degree grid (Y). The JRA55 file date suffix is looked up in $JRA55_DIR.
 
 This is the *base* daily build (hi_d/Y regridded with plain skipna=True, no land-bleed
 correction yet) -- mirrors the 2020 script's own two-step structure so the land-bleed fix
@@ -13,8 +10,11 @@ lives in a separate, auditable second script
 (build_X_Y_PIOMAS_obs_2021_daily_v2_landfixed.py), exactly like the 2020 precedent.
 
 Output: X_PIOMAS_obs_2021_daily_interp.nc / Y_PIOMAS_obs_2021_daily.nc in
-/glade/derecho/scratch/skygale/downscaling.
+$DATA_ROOT/downscaling.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import CDR_DIR, DOWNSCALING_DIR, JRA55_DIR, OBS_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 import glob
 import os
@@ -30,19 +30,19 @@ warnings.filterwarnings("ignore", message="Input array is not C_CONTIGUOUS")
 YEAR = int(os.environ.get("PIOMAS_YEAR", "2021"))  # 2026-09-24: year overridable; default unchanged
 FILE_TAG = os.environ.get("FILE_TAG", "")  # 2026-09-29: e.g. "_cdrv6" so the 2010-2023 rebuild doesn't overwrite existing years
 run_name = f"PIOMAS_obs_{YEAR}{FILE_TAG}_daily"
-JRA55_FILENAME_SUFFIX = os.path.basename(glob.glob(f"/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap/JRA.v1.5.u_10.TL319.{YEAR}.*.nc")[0]).split(".")[-2]  # per-year date suffix (e.g. 220505 for 2021)
+JRA55_FILENAME_SUFFIX = os.path.basename(glob.glob(f"{JRA55_DIR}/JRA.v1.5.u_10.TL319.{YEAR}.*.nc")[0]).split(".")[-2]  # per-year date suffix (e.g. 220505 for 2021)
 
-PIOMAS_DAILY_PATH = f"/glade/derecho/scratch/skygale/observations/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
+PIOMAS_DAILY_PATH = f"{OBS_DIR}/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
 # 2026-09-29: CDR source overridable (the 2010-2023 build uses a v6 file converted to this layout by
 # observations/processing/convert_cdr_v6_to_noleap.py); defaults unchanged.
-CDR_PATH = os.environ.get("CDR_PATH", "/glade/campaign/cesm/development/pcwg/ssmi/CDR/cdr_seaice_conc_daily_nh.cdr.noleap.19790101-20211231.nc")
+CDR_PATH = os.environ.get("CDR_PATH", f"{CDR_DIR}/cdr_seaice_conc_daily_nh.cdr.noleap.19790101-20211231.nc")
 CDR_START = os.environ.get("CDR_START", "1979-01-01")
 CDR_END = os.environ.get("CDR_END", "2021-12-31")
-JRA55_DIR = "/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap"
+JRA55_DIR = str(JRA55_DIR)
 
-WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
-OUT_DIR = "/glade/derecho/scratch/skygale/downscaling/training_data"  # FOSI training files read for the land mask / coastfill
-PIOMAS_DIR = "/glade/derecho/scratch/skygale/downscaling/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
+WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+OUT_DIR = str(TRAINING_DATA_DIR)  # FOSI training files read for the land mask / coastfill
+PIOMAS_DIR = f"{DOWNSCALING_DIR}/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
 
 bbox_regrid = {"lon_min": -200, "lon_max": -130, "lat_min": 55, "lat_max": 85}
 lon_min_regrid = bbox_regrid["lon_min"] % 360

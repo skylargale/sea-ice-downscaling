@@ -5,7 +5,7 @@ CLI entry point for EngressNet SIT downscaling training. Parses arguments
 (training/test years, sub-domain bounds, model/training hyperparameters, ...)
 and hands off to run_pipeline() in functions_engressnet.py, which does the
 actual data loading, training, evaluation, and figure generation. The final
-model's flags are in recommended_config.md; the PBS templates are
+model's settings are in README.md; the PBS templates are
 submit_engressnet_daily.sh (FOSI) and submit_engressnet_daily_mesa.sh (MESACLIP).
 
 Example (sub-domain must be inside the ML domain: lat 60-80, lon -190 to -140):
@@ -14,8 +14,7 @@ Example (sub-domain must be inside the ML domain: lat 60-80, lon -190 to -140):
 
 Flags of rejected experiments (patch mode, obs fine-tuning, CRPS/mean-MSE loss terms,
 softplus output floor, time context, aux inputs, cosine lr, noise-lr warm-up, windowed
-attention, wide final noise kernel, mult/add_feat noise, MC-dropout) were removed in the
-2026-11 cleanup; the pre-cleanup code is in scratch downscaling/archive/records/.
+attention, wide final noise kernel, mult/add_feat noise, MC-dropout) have been removed.
 """
 
 import argparse
@@ -40,7 +39,7 @@ def parse_args():
                         "random-split fallback). The test dataset must share a grid with --x-path.")
     p.add_argument("--test-y-path", default=None, help="See --test-x-path. Must be given together with it.")
     p.add_argument("--weighted-grids-dir", default=fe.DEFAULT_WEIGHTED_GRIDS_DIR, help="Where regridding weight files are cached/reused across runs.")
-    p.add_argument("--output-dir", default=None, help="Defaults to <data-dir>/results/<PBS_JOBID or timestamp>")
+    p.add_argument("--output-dir", default=None, help="Defaults to $PROJECT_ROOT/results/<PBS_JOBID or timestamp> (paths.RESULTS_DIR)")
 
     # Train/test years
     p.add_argument("--train-years", default=None, help='e.g. "1980-2005" or "1980,1985,1990-1995"')
@@ -59,8 +58,8 @@ def parse_args():
     p.add_argument("--lon-max", type=float, required=True)
 
     # Model / training hyperparameters
-    # lr/k/batch_size defaults come from an early (Version4) hyperparameter search; the final model
-    # overrides k (see recommended_config.md).
+    # lr/k/batch_size defaults come from an early hyperparameter search; the final model
+    # overrides k (K = 20, see README.md).
     p.add_argument("--k", type=int, default=9, help="Ensemble size during training.")
     p.add_argument("--num-epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=16)
@@ -136,7 +135,7 @@ def parse_args():
                         "channel counts (see functions_engressnet.collapse_wind_vector_channel).")
     p.set_defaults(collapse_wind_vector=False)
 
-    # 2026-11 co-author revisions. Every default reproduces the earlier pipeline exactly; the final model (FINAL2)
+    # Training-day selection. Every default reproduces the earlier pipeline exactly; the final model
     # uses --train-random-days 1825 --random-days-seed 0 over --train-years 2000-2020.
     p.add_argument("--train-random-days", type=int, default=0,
                    help="F: train on this many random dates drawn from --train-years (the pool; --test-years excluded) instead "

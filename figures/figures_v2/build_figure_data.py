@@ -2,24 +2,26 @@
 """
 build_figure_data.py: the summary data behind the MESACLIP line/curve figures of make_v2_figures (domain-mean and community
 time series, Taylor, power spectra, rank histograms, spread-skill and CRPS by regime), one CSV per figure input, written to
-figures/figures_v2/data_<FINAL_SET>/. Run it once per model (and again after a model's evaluation changes); the notebook only
-reads these files.
+figures/figures_v2/data_<FINAL_SET>/ (data_final2/). Run it once (and again after the model's evaluation changes); the notebook
+only reads these files.
 
-    python build_figure_data.py                 # FINAL_SET=final2 (the revised final model, the paper)
-    FINAL_SET=final1 python build_figure_data.py
+    python build_figure_data.py
 
 Sources (MESACLIP, test year 2021; batches from evaluation/revisions/final_set.py):
   EngressNet: the run's summary files in evaluation/saved_figs/<EngressNet batch>/_4window_aggregate/, computed from the model
-    fields by evaluation/build_4window_aggregate_figures.py. For final2 they summarize the single FINAL2 run, pooling only over
-    the 6 MESACLIP members ("4window" in those names is left over from the 4-window final1 model, which it pools over).
+    fields by evaluation/build_4window_aggregate_figures.py. They summarize the single final run, pooling over the 6 MESACLIP
+    members (the "4window" in those names is historical: an earlier model was trained on four separate windows).
   Deterministic U-Net: the det-MSE U-Net's own per-run files (evaluation/saved_figs/<det batch>/<run>/), averaged per date over
-    the 6 MESACLIP members (final1: and over its 4 windows), the same pooling as the EngressNet summaries. They replace the
+    the 6 MESACLIP members, the same pooling as the EngressNet summaries. They replace the
     summaries' "deterministic" column, which is EngressNet's zero-noise pass, not the det-MSE U-Net. The truth is checked to
     match between the two.
 Outputs: domain_mean_sit_timeseries.csv, domain_mean_pattern_corr_timeseries.csv, community_point_timeseries.csv,
 taylor_stats.csv, psd.csv, psd_member_spread.csv, rank_histogram.csv, rank_histogram_by_regime.csv, spread_skill_by_regime.csv,
 crps_by_regime.csv, mesaclip_seasonal_cycle_members.csv (Fig. 8 band), seasonal_cycle_2021.csv (both datasets), engressnet_members_seasonal_cycle_2021.csv, and sources.json (what each file came from).
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import json
 import os
@@ -30,7 +32,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-BASE = "/glade/work/skygale/projects/SeaIceDownscaling"
+BASE = str(PROJECT_ROOT)
 sys.path.insert(0, f"{BASE}/evaluation/revisions")
 from final_set import SETS  # noqa: E402
 

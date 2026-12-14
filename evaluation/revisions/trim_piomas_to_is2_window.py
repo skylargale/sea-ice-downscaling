@@ -1,5 +1,5 @@
 """
-Final round (2026-11-16): cut the PIOMAS application output of the final model to the ICESat-2 period used in Table 5 / Fig. 9
+Final round (2026-11-16): cut the PIOMAS application output of the final model to the ICESat-2 period used in Table 3 / Figs. 9c and 12
 (first and last QC'd in-domain pass-cell day: 2018-10-15 to 2022-04-30). No re-run: each saved day is kept unchanged, the
 other days are dropped, so every value scored against ICESat-2 stays identical.
 
@@ -11,6 +11,9 @@ description.txt). The batch folder names keep "2018-2022" because scripts refer 
 
 Usage: python evaluation/revisions/trim_piomas_to_is2_window.py
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import DOWNSCALING_DIR, PROJECT_ROOT  # noqa: E402
 import glob
 import json
 import os
@@ -19,10 +22,10 @@ import shutil
 import numpy as np
 import pandas as pd
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 BATCHES = ["PIOMAS_2018-2022_FINAL2_FOSI", "PIOMAS_2018-2022_FINAL2_FOSI_detmse"]
 START, END = pd.Timestamp("2018-10-15"), pd.Timestamp("2022-04-30")
-BACKUP = "/glade/derecho/scratch/skygale/downscaling/outputs/backups/piomas_pre_is2_trim"
+BACKUP = f"{DOWNSCALING_DIR}/outputs/backups/piomas_pre_is2_trim"
 TIME_KEYS = ("X_test_sit_phys", "Y_base_phys", "Y_pred_det_phys", "preds_all_phys", "Y_pred_phys", "Y_test_phys", "mask_test",
              "test_tile_ids")
 

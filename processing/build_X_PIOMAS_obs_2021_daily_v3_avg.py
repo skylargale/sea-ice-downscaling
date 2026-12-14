@@ -8,8 +8,7 @@ file (X_PIOMAS_obs_2021_daily_v2_interp.nc) is bilinear for all four channels.
 
 Per channel:
 - hi_d: PIOMAS daily hi, land-masked with PSC's io.dat_360_120.output, conservative regrid using
-  T-cell corners from grid.dat.pop U-points (same construction as
-  Version5/processing/build_X_Y_PIOMAS_obs_2020_daily_v3_conservative.py).
+  T-cell corners from grid.dat.pop U-points.
 - aice_d: NSIDC/NOAA CDR v4 concentration, conservative regrid. Cell corners are exact: the CDR
   grid is NSIDC polar stereographic north (EPSG:3411, 25 km), so corners are xgrid/ygrid +-12.5 km
   inverse-projected (the projection reproduces the file's own latitude/longitude to ~1e-13 deg).
@@ -20,8 +19,11 @@ Per channel:
 Every regrid uses skipna=True followed by fillna(0), matching the FOSI build. Y is unchanged:
 Y_PIOMAS_obs_2021_daily_v2.nc (bilinear, the project's convention for the 0.1-degree target).
 
-Output: X_PIOMAS_obs_2021_daily_v3_avg.nc in /glade/derecho/scratch/skygale/downscaling.
+Output: X_PIOMAS_obs_2021_daily_v3_avg.nc in $DATA_ROOT/downscaling.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import CDR_DIR, DOWNSCALING_DIR, JRA55_DIR, OBS_DIR, PIOMAS_GRID_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 import glob
 import os
@@ -36,24 +38,24 @@ import xesmf as xe
 warnings.filterwarnings("ignore")
 
 YEAR = int(os.environ.get("PIOMAS_YEAR", "2021"))  # 2026-09-24: year overridable; default unchanged
-JRA55_FILENAME_SUFFIX = os.path.basename(glob.glob(f"/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap/JRA.v1.5.u_10.TL319.{YEAR}.*.nc")[0]).split(".")[-2]  # per-year date suffix (e.g. 220505 for 2021)
-GRID_DAT_PATH = "/glade/campaign/cgd/ccr/yeager/OBS/seaice/PIOMAS/grid.dat"
-UTIL_DIR = "/glade/derecho/scratch/skygale/observations/PIOMAS_daily/utilities"
+JRA55_FILENAME_SUFFIX = os.path.basename(glob.glob(f"{JRA55_DIR}/JRA.v1.5.u_10.TL319.{YEAR}.*.nc")[0]).split(".")[-2]  # per-year date suffix (e.g. 220505 for 2021)
+GRID_DAT_PATH = f"{PIOMAS_GRID_DIR}/grid.dat"
+UTIL_DIR = f"{OBS_DIR}/PIOMAS_daily/utilities"
 GRID_DAT_POP_PATH = f"{UTIL_DIR}/grid.dat.pop"
 IO_MASK_PATH = f"{UTIL_DIR}/io.dat_360_120.output"
-PIOMAS_DAILY_PATH = f"/glade/derecho/scratch/skygale/observations/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
+PIOMAS_DAILY_PATH = f"{OBS_DIR}/PIOMAS_daily/PIOMAS_hiday_{YEAR}.nc"
 # 2026-09-29: CDR source overridable (the 2010-2023 build uses a v6 file converted to this layout by
 # observations/processing/convert_cdr_v6_to_noleap.py); defaults unchanged.
-CDR_PATH = os.environ.get("CDR_PATH", "/glade/campaign/cesm/development/pcwg/ssmi/CDR/cdr_seaice_conc_daily_nh.cdr.noleap.19790101-20211231.nc")
+CDR_PATH = os.environ.get("CDR_PATH", f"{CDR_DIR}/cdr_seaice_conc_daily_nh.cdr.noleap.19790101-20211231.nc")
 CDR_START = os.environ.get("CDR_START", "1979-01-01")
 CDR_END = os.environ.get("CDR_END", "2021-12-31")
 FILE_TAG = os.environ.get("FILE_TAG", "")  # 2026-09-29: e.g. "_cdrv6" so the 2010-2023 rebuild doesn't overwrite existing years
-JRA55_DIR = "/glade/p/cesmdata/cseg/inputdata/ocn/jra55/v1.5_noleap"
-V2_X_PATH = f"/glade/derecho/scratch/skygale/downscaling/application_inputs/piomas_2010-2023/X_PIOMAS_obs_{YEAR}{FILE_TAG}_daily_v2_interp.nc"
-FOSI_AVG_X_PATH = "/glade/derecho/scratch/skygale/downscaling/training_data/X_FOSI_HR_JRA55_daily_avg.nc"
-WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
-OUT_DIR = "/glade/derecho/scratch/skygale/downscaling/training_data"  # FOSI training files read for the land mask / coastfill
-PIOMAS_DIR = "/glade/derecho/scratch/skygale/downscaling/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
+JRA55_DIR = str(JRA55_DIR)
+V2_X_PATH = f"{DOWNSCALING_DIR}/application_inputs/piomas_2010-2023/X_PIOMAS_obs_{YEAR}{FILE_TAG}_daily_v2_interp.nc"
+FOSI_AVG_X_PATH = f"{TRAINING_DATA_DIR}/X_FOSI_HR_JRA55_daily_avg.nc"
+WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+OUT_DIR = str(TRAINING_DATA_DIR)  # FOSI training files read for the land mask / coastfill
+PIOMAS_DIR = f"{DOWNSCALING_DIR}/application_inputs/piomas_2010-2023"  # per-year PIOMAS-input X/Y
 
 NLAT, NLON = 120, 360
 

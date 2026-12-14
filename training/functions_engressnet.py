@@ -9,6 +9,9 @@ Imported by train_engressnet.py (CLI) -- run_pipeline() is the single entry
 point, so the full pipeline only lives in one place. Evaluation scripts import
 the metrics, plotting and grid helpers.
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import RESULTS_DIR, TRAINING_DATA_DIR, WEIGHTED_GRIDS_DIR  # noqa: E402
 
 import datetime
 import json
@@ -41,11 +44,11 @@ warnings.filterwarnings("ignore", message=r"Latitude is outside of \[-90, 90\]")
 # Defaults (all overridable via the config object passed to run_pipeline)
 # ==============================================================
 
-DEFAULT_DATA_DIR = "/glade/derecho/scratch/skygale/downscaling/training_data"
+DEFAULT_DATA_DIR = str(TRAINING_DATA_DIR)
 DEFAULT_X_PATH = os.path.join(DEFAULT_DATA_DIR, "X_FOSI_HR_JRA55_interp.nc")
 DEFAULT_Y_PATH = os.path.join(DEFAULT_DATA_DIR, "Y_FOSI_HR_JRA55.nc")
-DEFAULT_WEIGHTED_GRIDS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/weighted_grids"
-DEFAULT_RESULTS_DIR = "/glade/work/skygale/projects/SeaIceDownscaling/results"
+DEFAULT_WEIGHTED_GRIDS_DIR = str(WEIGHTED_GRIDS_DIR)
+DEFAULT_RESULTS_DIR = str(RESULTS_DIR)
 
 DEFAULT_BBOX = {"lon_min": -190, "lon_max": -140, "lat_min": 60, "lat_max": 80}
 DEFAULT_BBOX_REGRID = {"lon_min": -200, "lon_max": -130, "lat_min": 55, "lat_max": 85}
@@ -427,7 +430,7 @@ def build_land_sea_mask(hlat, hlon, bbox, bbox_regrid, weighted_grids_dir, land_
     mixed cells as ocean, where the model is allowed to predict ice and isn't forced to
     zero. Confirmed not worth making adjustable beyond this: combining it with other
     fixes (the stochastic refiner, conservative-vs-bilinear truth regridding) was swept
-    at 0.5 and never beat 0.1 (see recommended_config.md).
+    at 0.5 and never beat 0.1.
 
     Returns a (1, 1, H, W) float32 torch tensor: 1 = land, 0 = ocean.
     """
@@ -913,9 +916,7 @@ class UNet(nn.Module):
            plus the full EnScaleStage decoder replacement) -- removed
            permanently (2026-09-16). Confirmed source of a patchy,
            unrealistic per-pixel texture in every individual ensemble member
-           (see recommended_config.md's 2026-09-11 finding and the
-           MESA_no_stochastic_refine_avg/MESA_z_inject_final_avg comparison
-           batches). It also measurably helped calibration, but that
+           (paper Appendix, "Noise mechanism"). It also measurably helped calibration, but that
            tradeoff wasn't worth reintroducing the artifact for.
 
         The high-res land mask and deep mask-processing capacity (formerly
@@ -927,8 +928,7 @@ class UNet(nn.Module):
         cleanup layers downstream of an already-finalized mix -- see
         forward()'s Output section.
 
-        Rejected options removed in the 2026-11 cleanup (code in the pre-cleanup snapshot,
-        scratch downscaling/archive/records/): end-of-decoder windowed self-attention
+        Rejected options that have been removed: end-of-decoder windowed self-attention
         (attention_end), a wider final-stage noise kernel (noise_kernel_size_final),
         multiplicative / additive feature noise (noise_mode mult/add_feat, bottleneck noise)
         and MC-dropout.
@@ -1338,8 +1338,7 @@ def train_model(model, optimizer, X_train, Y_train, mask_train, device, K, num_e
     energy_patch_size > 0 (2026-09-29, part of the final model) scores the energy term per ~N x N tile
     (energy_loss_patched). ema (an EmaWeights, 2026-10-17) is updated after every optimizer step.
 
-    Rejected loss/schedule options removed in the 2026-11 cleanup (pre-cleanup snapshot in scratch
-    downscaling/archive/records/): per-pixel CRPS term, observation fine-tuning steps, softplus output
+    Rejected loss/schedule options that have been removed: per-pixel CRPS term, observation fine-tuning steps, softplus output
     floor, debiased ensemble-mean MSE term, cosine lr schedule and noise-lr warm-up.
 
     loss_zero_mask (final round 2026-11, --coarse-zero-loss): bool [N, 1, H, W] on the training samples; True cells get loss

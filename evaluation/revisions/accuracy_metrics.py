@@ -10,6 +10,9 @@ vs the training-years day-of-year truth climatology). Bilinear is scored with la
 Writes results/revisions_2026-11/accuracy_metrics_<FINAL_SET>.csv.
 Usage (project root): python evaluation/revisions/accuracy_metrics.py
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))  # repo root: paths.py
+from paths import PROJECT_ROOT  # noqa: E402
 import glob
 import os
 import pickle
@@ -19,7 +22,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-V6 = "/glade/work/skygale/projects/SeaIceDownscaling"
+V6 = str(PROJECT_ROOT)
 sys.path.insert(0, os.path.join(V6, "evaluation", "revisions"))
 import member_scores as ms  # noqa: E402
 from final_set import FS, NAME as FINAL_SET  # noqa: E402

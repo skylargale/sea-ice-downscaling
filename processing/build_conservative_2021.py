@@ -9,13 +9,16 @@ conservative for 2015-2021 with the same members, grid and time axis (identical 
   training_data/conservative_targets/Y_{MESA_HR,FOSI_HR_JRA55}_daily_conservative_2000_2021.nc
 Usage: python build_conservative_2021.py [MESA FOSI]
 """
+import os, sys  # noqa: E401
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))  # repo root: paths.py
+from paths import DOWNSCALING_DIR  # noqa: E402
 import os
 import sys
 
 import numpy as np
 import xarray as xr
 
-D = "/glade/derecho/scratch/skygale/downscaling"
+D = str(DOWNSCALING_DIR)
 NAMES = {"MESA": "MESA_HR", "FOSI": "FOSI_HR_JRA55"}
 for ds in (sys.argv[1:] or ["MESA", "FOSI"]):
     n = NAMES[ds]
